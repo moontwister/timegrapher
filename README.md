@@ -30,6 +30,7 @@ Tryck på ett värde (eller på ⓘ) för att se vad det betyder, hur det mäts 
 
 - Öppna länken i **Safari**. Länkar som öppnas inne i andra appar (till exempel Facebook) får ofta inte använda mikrofonen.
 - Tryck på **Dela → Lägg till på hemskärmen** så öppnas sidan som en app. Gör det innan du börjar spara mätningar: Safari kan radera sparad data för sidor du inte har öppnat på ungefär en vecka, och appen på hemskärmen får en egen, tom journal.
+- Har du AirPods eller annat headset anslutet används ändå telefonens egen mikrofon, eftersom headset ger för dåligt ljud. Vill du använda en annan mikrofon, till exempel en kontaktmikrofon, väljer du den under **Inställningar → Mikrofon** medan du lyssnar.
 - Ringer det, eller låses skärmen, börjar mätningen om av sig själv när ljudet är tillbaka.
 - Egen inspelning: spela in i **Röstmemon**, välj **Spara i Filer** i delningsmenyn och öppna sedan filen med **Öppna inspelning**.
 

@@ -314,6 +314,9 @@ textarea{width:100%;min-height:110px;font:16px/1.4 ui-monospace,Menlo,monospace;
       <label><span data-i="sensL">Sensitivity</span><input id="sens" type="range" min="0.5" max="2.5" step="0.1" style="width:9em;min-height:44px"></label>
       <label><span data-i="hpL">Filter</span><select id="hp"><option value="0" data-i="auto">auto</option><option value="300">300</option><option value="600">600</option><option value="1000">1000</option><option value="2000">2000</option></select></label>
     </div>
+    <div class="row" id="micRow" hidden>
+      <label><span data-i="micL">Microphone</span><select id="micSel" style="width:auto;max-width:100%"></select></label>
+    </div>
     <div class="row">
       <label><span data-i="tolBL">Tolerance, s/day (balance)</span><input id="tolB" type="number" inputmode="decimal"></label>
       <label><span data-i="tolPL">Tolerance, s/day (pendulum)</span><input id="tolP" type="number" inputmode="decimal"></label>
@@ -374,25 +377,52 @@ const TG = (() => {
     return { a: x[0] + t0, P: x[1], c: x[2], n0, m };
   }
 
-  // An audio dropout (Web Audio under load, typical on phones) shifts every later beat by the same amount and would
-  // bias the rate. It shows as two neighbouring beats moved equally against the beats two places earlier: take it out.
-  function unstep(ns, ts) {
-    const m = ts.length, med = a => a.sort((p, q) => p - q)[a.length >> 1];
-    if (m < 12) return 0;
-    const even = k => !((ns[k] - ns[k - 2]) & 1), per = [];
-    for (let k = 2; k < m; k++) if (even(k)) per.push((ts[k] - ts[k - 2]) / (ns[k] - ns[k - 2]));
-    if (per.length < 8) return 0;
-    const P = med(per), d = new Float64Array(m).fill(NaN), ad = [];
-    for (let k = 2; k < m; k++) if (even(k)) { d[k] = ts[k] - ts[k - 2] - (ns[k] - ns[k - 2]) * P; ad.push(Math.abs(d[k])); }
-    const lim = Math.max(0.003, 15 * med(ad));
-    let sh = 0, n = 0;
-    for (let k = 2; k < m; k++) {
-      if (k + 1 < m && Math.abs(d[k]) > lim && Math.abs(d[k + 1]) > lim && Math.abs(d[k] - d[k + 1]) < 0.3 * Math.abs(d[k])) {
-        sh += (d[k] + d[k + 1]) / 2; n++; ts[k] -= sh; k++;
+  // Audio dropouts shift every later beat. Chrome inserts or drops a block at once; Safari on iPhone also plays the sound 5 %
+  // slower or faster for about a second to refill or empty its buffer (40-60 ms in all). Either would bias the rate, so: find
+  // the places where the beats jump, fit all pieces with one common period, and move the pieces together. Returns the piece of
+  // every beat, or null when there is nothing to correct; ts is corrected in place.
+  function joinPieces(ns, ts) {
+    const m = ts.length, K = 6, med = a => { a.sort((p, q) => p - q); return a[a.length >> 1]; };
+    if (m < 3 * K) return null;
+    const per = [];
+    for (let k = 2; k < m; k++) if (!((ns[k] - ns[k - 2]) & 1)) per.push((ts[k] - ts[k - 2]) / (ns[k] - ns[k - 2]));
+    if (per.length < 8) return null;
+    const P0 = med(per), x = ts.map((t, k) => t - ts[0] - (ns[k] - ns[0]) * P0), cs = [];
+    for (let k = 1; k < m - 1; k++) if (ns[k] - ns[k - 1] === 1 && ns[k + 1] - ns[k] === 1) cs.push((x[k] - (x[k - 1] + x[k + 1]) / 2) * (ns[k] & 1 ? 1 : -1));
+    const c0 = cs.length ? med(cs) : 0, y = x.map((v, k) => v - c0 * (ns[k] & 1));
+    const sd = med(y.slice(1).map((v, k) => Math.abs(v - y[k]))) * 1.0484;
+    // jump at k = median of the next K beats minus median of the last K; it must stand out from what this clock does all the time
+    const J = new Float64Array(m); for (let k = K; k <= m - K; k++) J[k] = Math.abs(med(y.slice(k, k + K)) - med(y.slice(k - K, k)));
+    let lim = Math.max(0.001, 5 * sd, 4 * med(Array.from(J.subarray(K, m - K + 1)))), cut;
+    do {
+      cut = []; let best = 0, at = -1;
+      for (let k = K; k <= m - K; k++) {
+        if (J[k] > lim && J[k] > best) { best = J[k]; at = k; }
+        if ((J[k] <= lim || k === m - K) && at >= 0) { cut.push(at); at = -1; best = 0; }
       }
-      ts[k] -= sh;
+      lim *= 1.5;
+    } while (cut.length > m / 15);
+    if (!cut.length) return null;
+    const g = new Int32Array(m); for (let k = 0, q = 0; k < m; k++) { while (q < cut.length && k >= cut[q]) q++; g[k] = q; }
+    // robust common fit: t = a[piece] + P*n + c*parity
+    const G = cut.length + 1, use = new Uint8Array(m).fill(1), a = new Float64Array(G);
+    let P = P0, c = c0;
+    for (let round = 0; round < 4; round++) {
+      const N = new Float64Array(G), A = new Float64Array(G), B = new Float64Array(G), Y = new Float64Array(G);
+      for (let k = 0; k < m; k++) if (use[k]) { const q = g[k]; N[q]++; A[q] += ns[k] - ns[0]; B[q] += ns[k] & 1; Y[q] += x[k]; }
+      let Saa = 0, Sab = 0, Sbb = 0, Say = 0, Sby = 0;
+      for (let k = 0; k < m; k++) if (use[k]) { const q = g[k], u = ns[k] - ns[0] - A[q] / N[q], v = (ns[k] & 1) - B[q] / N[q], w = x[k] - Y[q] / N[q]; Saa += u * u; Sab += u * v; Sbb += v * v; Say += u * w; Sby += v * w; }
+      const one = Sbb < 1, det = one ? Saa : Saa * Sbb - Sab * Sab;
+      if (!(det > 0)) return null;
+      const dP = one ? Say / Saa : (Say * Sbb - Sab * Sby) / det; c = one ? 0 : (Saa * Sby - Sab * Say) / det; P = P0 + dP;
+      for (let q = 0; q < G; q++) a[q] = N[q] ? (Y[q] - dP * A[q] - c * B[q]) / N[q] : NaN;
+      const r = x.map((v, k) => Math.abs(v - a[g[k]] - dP * (ns[k] - ns[0]) - c * (ns[k] & 1))), s = r.filter(v => v === v);
+      const L = Math.max(0.0004, 4 * 1.4826 * med(s));
+      for (let k = 0; k < m; k++) use[k] = r[k] <= L ? 1 : 0;
     }
-    return n;
+    let ref = 0; for (let q = 0; q < G; q++) if (a[q] === a[q]) ref = a[q]; // the newest piece stays where it is
+    for (let k = 0; k < m; k++) if (a[g[k]] === a[g[k]]) ts[k] -= a[g[k]] - ref;
+    return g;
   }
 
   class Engine {
@@ -556,7 +586,7 @@ const TG = (() => {
         const d = Math.max(1, Math.round((tk[k].t - tk[k - 1].t) / Pref));
         ns.push(ns[k - 1] + d); ts.push(tk[k].t);
       }
-      unstep(ns, ts);
+      const pc = joinPieces(ns, ts);
       let f = fit3(ns, ts);
       if (!f) return null;
       // robust refit
@@ -569,11 +599,12 @@ const TG = (() => {
       let ss = 0, m = 0, nb = 0, Sxx = 0;
       for (let k = 0; k < ns.length; k++) if (use[k]) { nb += ns[k] - f.n0; m++; }
       nb /= m;
+      const nbOf = [], mOf = []; if (pc) for (let k = 0; k < ns.length; k++) if (use[k]) { const q = pc[k]; nbOf[q] = (nbOf[q] || 0) + ns[k] - f.n0; mOf[q] = (mOf[q] || 0) + 1; }
       const out = [];
       for (let k = 0; k < ns.length; k++) {
         const base = f.a + f.P * (ns[k] - f.n0);
         const r = ts[k] - base - f.c * (ns[k] & 1);
-        if (use[k]) { ss += r * r; Sxx += (ns[k] - f.n0 - nb) ** 2; }
+        if (use[k]) { ss += r * r; Sxx += (ns[k] - f.n0 - (pc ? nbOf[pc[k]] / mOf[pc[k]] : nb)) ** 2; }
         out.push({ t: ts[k], n: ns[k], odd: ns[k] & 1, dev: ts[k] - base - f.c / 2, ok: use[k] });
       }
       const sd = Math.sqrt(ss / Math.max(1, m - 3));
@@ -584,7 +615,7 @@ const TG = (() => {
       return {
         P: f.P, bph: 3600 / f.P, be: Math.abs(f.c), bePct: Math.abs(f.c) / f.P * 100, oneParity: !!f.oneParity,
         jitter: sd, seP, relSe: seP / f.P, beats: m, expected, coverage: m / expected,
-        outliers: ns.length - m, span, ticks: out,
+        outliers: ns.length - m, gaps: pc ? pc[pc.length - 1] : 0, span, ticks: out,
       };
     }
   }
@@ -667,6 +698,9 @@ const D = {
   stListen: [`Listening · {sr} Hz · {pipe}`, `Слушаю · {sr} Гц · {pipe}`, `Ascult · {sr} Hz · {pipe}`],
   pipeDirect: [`direct stream`, `прямой поток`, `flux direct`],
   pipeWA: [`Web Audio (less accurate)`, `Web Audio (менее точно)`, `Web Audio (mai puțin precis)`],
+  micL: [`Microphone`, `Микрофон`, `Microfon`],
+  micAuto: [`Automatic`, `Автоматически`, `Automat`],
+  micPoor: [`{m} — poor sound quality, choose another microphone in Settings`, `{m} — низкое качество звука, выберите другой микрофон в настройках`, `{m} — calitate slabă a sunetului, alegeți alt microfon în Setări`],
   stReset: [`Measurement reset — listening again · {sr} Hz · {pipe}`, `Замер сброшен — слушаю заново · {sr} Гц · {pipe}`, `Măsurătoare resetată — ascult din nou · {sr} Hz · {pipe}`],
   rst: [`Reset`, `Сбросить`, `Resetează`],
   rstAria: [`Reset the measurement and start over`, `Сбросить замер и начать заново`, `Resetează măsurătoarea și începe din nou`],
@@ -924,6 +958,9 @@ const SV = {
   stListen: `Lyssnar · {sr} Hz · {pipe}`,
   pipeDirect: `direkt ljudström`,
   pipeWA: `Web Audio (mindre noggrant)`,
+  micL: `Mikrofon`,
+  micAuto: `Automatiskt`,
+  micPoor: `{m} – dålig ljudkvalitet, välj en annan mikrofon i Inställningar`,
   stReset: `Mätningen nollställd – lyssnar på nytt · {sr} Hz · {pipe}`,
   rst: `Nollställ`,
   rstAria: `Nollställ mätningen och börja om`,
@@ -1152,7 +1189,7 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('tg.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('tg.' + k, JSON.stringify(v)); } catch (e) {} },
 };
-const S = Object.assign({ lang: 'sv', type: 'balance', target: null, win: 30, sens: 1, hp: 0, ppm: 0, tolB: 60, tolP: 20, pitch: null, clock: null, view: 'roll', tapeWin: 60, tapeView: 'beats', thrMode: 'auto', thrDb: -55 }, store.get('settings', {}));
+const S = Object.assign({ lang: 'sv', type: 'balance', target: null, win: 30, sens: 1, hp: 0, ppm: 0, tolB: 60, tolP: 20, pitch: null, clock: null, view: 'roll', tapeWin: 60, tapeView: 'beats', thrMode: 'auto', thrDb: -55, mic: null }, store.get('settings', {}));
 const TAPE_WINS = [60, 180, 300, 600, 900, 1800, 3600, 10800];
 if (!TAPE_WINS.includes(Number(S.tapeWin))) S.tapeWin = 60;
 if (!LANGS.includes(S.lang)) S.lang = 'sv';
@@ -1236,6 +1273,7 @@ function applyLang() {
   $('status').textContent = t(stKey[0], stKey[1]);
   if (micKey) $('micwhy').textContent = t(micKey, micPar) + (micKey !== 'micClaude' && window.self !== window.top ? ' ' + t('micClaude') : '');
   $('calMsg').textContent = t('calHint');
+  if ($('micSel').options.length) $('micSel').options[0].textContent = t('micAuto');
   renderPresets(); renderJ(); gearCalc(); refresh(); drawScope(); drawTape();
   $('oRes').textContent = ''; $('recMsg').textContent = ''; $('jMsg').textContent = '';
 }
@@ -1558,10 +1596,32 @@ function analyzeNow(force) {
   calm = mode === 'live' && !force; steady(() => { refresh(); drawTape(); }); calm = false;
 }
 let lastDraw = 0;
-function frame(ts) { if (ts - lastDraw > 33) { lastDraw = ts; drawScope(); } raf = mode === 'live' ? requestAnimationFrame(frame) : 0; }
+let scopeSeen = true; // drawing costs power and can make the phone drop sound: only while the oscilloscope is on screen
+if (window.IntersectionObserver) new IntersectionObserver(es => { scopeSeen = es[es.length - 1].isIntersecting; }, { rootMargin: '80px' }).observe($('scope').closest('.scr'));
+function frame(ts) { if (ts - lastDraw > 33 && scopeSeen) { lastDraw = ts; drawScope(); } raf = mode === 'live' ? requestAnimationFrame(frame) : 0; }
 
 /* ---------- live mic ---------- */
 const isLocal = () => !/^https:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+// Raw sound: the voice processing of phones (echo and noise removal, automatic level) treats ticks as noise.
+const openMic = id => navigator.mediaDevices.getUserMedia({ audio: Object.assign({ echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }, id ? { deviceId: { exact: id } } : {}) });
+const builtIn = l => /iphone|ipad|ipod|built-?in|inbygg/i.test(l || '');
+async function listMics() {
+  let m = []; try { m = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId && d.label); } catch (e) {}
+  $('micRow').hidden = m.length < 2;
+  if (m.length > 1) { $('micSel').innerHTML = `<option value="">${esc(t('micAuto'))}</option>` + m.map(d => `<option>${esc(d.label)}</option>`).join(''); $('micSel').value = m.some(d => d.label === S.mic) ? S.mic : ''; }
+  return m;
+}
+// With a Bluetooth headset connected, iPhone listens through the headset at telephone quality: go back to its own microphone,
+// unless another one (such as a contact microphone) has been chosen in Settings.
+async function pickMic(st) {
+  const now = st.getAudioTracks()[0], mics = await listMics();
+  const want = (S.mic && mics.find(d => d.label === S.mic)) || (isIOS && !builtIn(now.label) ? mics.find(d => builtIn(d.label)) : null);
+  if (!want || want.label === now.label) return st;
+  st.getTracks().forEach(tr => tr.stop());
+  try { return await openMic(want.deviceId); } catch (e) { return openMic(); }
+}
+// what the status line says about the sound path
+const pathTxt = () => { const l = stream && stream.getAudioTracks()[0].label, n = isIOS && l ? l : t(pipe); return eng && eng.fs < 32000 ? t('micPoor', { m: n }) : n; };
 async function startLive() {
   clearTimeout(rpTimer); fileRun++; fileData = null; // a pending re-analysis of a recording must not take over live mode
   $('mic').hidden = true; unhold();
@@ -1569,7 +1629,7 @@ async function startLive() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.isSecureContext) { micFail('micNoApi'); return; }
   status('stReq');
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+    stream = await pickMic(await openMic());
   } catch (err) {
     if (err && err.name === 'NotAllowedError') micFail('micDenied'); else micFail('micErr', { e: (err && err.name) || '?' });
     return;
@@ -1597,7 +1657,7 @@ async function startLive() {
   mode = 'live'; last = lastTape = null; lastSeg = []; document.body.classList.add('live');
   paused = false; before = null; lastTapeAt = 0;
   $('go').textContent = t('stop'); $('go').classList.add('on'); $('rst').hidden = false; $('pz').hidden = false; $('pz').textContent = t('pause'); $('pz').classList.remove('on');
-  status('stListen', { sr: nf(eng.fs), pipe: t(pipe) });
+  status('stListen', { sr: nf(eng.fs), pipe: pathTxt() });
   try { if (navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); } catch (e) {}
   clearInterval(timer); timer = setInterval(analyzeNow, 400);
   cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
@@ -1661,7 +1721,7 @@ function pauseLive() {
   } else {
     paused = false;
     eng.reset(); eng.detect = true; par = 0; lastTickT = -1; last = lastTape = null; lastSeg = []; scopeScale = 1e-3; lastTapeAt = 0;
-    status('stResumed', { sr: nf(eng.fs), pipe: t(pipe) });
+    status('stResumed', { sr: nf(eng.fs), pipe: pathTxt() });
   }
   $('pz').textContent = t(paused ? 'resume' : 'pause'); $('pz').classList.toggle('on', paused);
   refresh(); drawTape();
@@ -1673,7 +1733,7 @@ function resetLive() {
   $('pz').textContent = t('pause'); $('pz').classList.remove('on');
   $('recMsg').textContent = ''; $('oRes').textContent = '';
   refresh(); drawTape(); drawScope();
-  status('stReset', { sr: nf(eng.fs), pipe: t(pipe) });
+  status('stReset', { sr: nf(eng.fs), pipe: pathTxt() });
 }
 function micFail(key, p) {
   if (key === 'micDenied' && isIOS) key = 'micDeniedIos';
@@ -1819,6 +1879,8 @@ $('gApply').onclick = () => { const v = gearCalc(); if (v) setTarget(Math.round(
 $('oApply').onclick = () => { const v = obsCalc(); if (v) setTarget(Math.round(v * 10) / 10); };
 $('win').onchange = e => { S.win = Number(e.target.value); saveS(); analyzeNow(); };
 $('sens').oninput = e => { adjT = performance.now(); S.sens = Number(e.target.value); saveS(); if (eng) eng.setOptions({ sens: S.sens }); reprocess(); };
+$('micSel').onchange = e => { S.mic = e.target.value || null; saveS(); if (mode === 'live') { stopLive(); startLive(); } };
+if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => { if (mode === 'live') listMics(); });
 $('hp').onchange = e => { S.hp = Number(e.target.value); saveS(); if (eng) eng.setOptions({ hp: S.hp || (S.type === 'balance' ? 1000 : 400) }); reprocess(); };
 ['tolB', 'tolP', 'pitch', 'ppm'].forEach(id => { $(id).onchange = e => { S[id] = Number(e.target.value) || (id === 'pitch' ? null : 0); saveS(); analyzeNow(); refresh(); }; });
 $('cal').onclick = () => {
