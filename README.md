@@ -46,6 +46,11 @@ Alla funktioner från [AndriJU/timegrapher](https://github.com/AndriJU/timegraph
 - Mikrofonen går att välja i inställningarna, och på iPhone visas vilken som används.
 - Appen varnar om mikrofonen har för dålig ljudkvalitet.
 
+- Mättiden väljs automatiskt: 30 s för balanshjul och 120 s för pendel, som tickar för sällan för en kort mätning.
+- Mätningen börjar om när tröskeln, känsligheten eller filtret ändras, så att gamla och nya slag inte blandas.
+- **Testa telefonen med en kvartsklocka** i inställningarna visar telefonens eget fel och kan räkna bort det i alla mätningar.
+- Antalet rättade ljudglapp visas under mätvärdena.
+
 **Lugnare och enklare på telefonen**
 
 - Sidan står still när tröskeln eller känsligheten justeras.
@@ -76,7 +81,7 @@ Alla funktioner från [AndriJU/timegrapher](https://github.com/AndriJU/timegraph
 - Att lyssna direkt fungerar bara från en `https://`-adress. Öppnas sidan som en nedladdad fil blockerar webbläsaren mikrofonen.
 - Går det inte att lyssna direkt: spela in 1–2 minuters tickande med telefonens röstinspelare och välj **Öppna inspelning**.
 - Klockjournalen sparas bara i den egna webbläsaren. Använd **Säkerhetskopia av journalen** för att spara den på annat håll.
-- Telefonens egen klocka har oftast ett fel på 2–4 s/dygn. Kalibrera mot en kvartsklocka i Inställningar för bättre noggrannhet.
+- Telefonens egen klocka har oftast ett fel på 2–4 s/dygn. Kör **Testa telefonen med en kvartsklocka** i Inställningar för bättre noggrannhet.
 - Balanshjulets amplitud mäts inte.
 
 Allt körs i webbläsaren; inget ljud lämnar telefonen.

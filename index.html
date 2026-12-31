@@ -159,6 +159,7 @@ button.st[aria-expanded=true]{border-color:var(--steel)}
       </div>
       <div class="xp" id="xpStats" hidden></div>
       <div class="lamps"><span class="lamp a" id="la"></span><span data-i="tick">tick</span><span class="lamp b" id="lb"></span><span data-i="tock">tock</span><span id="lpm" class="num" style="margin-left:auto"></span></div>
+      <div class="small mut" style="margin-top:8px"><span id="gapL"></span><button class="q" data-x="gap" data-p="xpStats" data-ia="xAria" aria-expanded="false">ⓘ</button></div>
       <div class="adv" id="adv"></div>
     </section>
 
@@ -238,6 +239,7 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}
 th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 td.r,th.r{text-align:right;white-space:nowrap}
 textarea{width:100%;min-height:110px;font:16px/1.4 ui-monospace,Menlo,monospace;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.calbox{margin-top:12px;padding:14px 16px;border-radius:12px;background:var(--bg);border-left:4px solid var(--steel)}.calbox p{margin:0;min-height:4.7em}.cbar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:8px}.cbar i{display:block;height:100%;width:0;background:var(--steel);transition:width .4s linear}
 .help ol{padding-left:1.3em;margin:10px 0}.help li{margin-bottom:6px}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut)}.stack td:empty{display:none}}
 </style>
@@ -310,12 +312,9 @@ textarea{width:100%;min-height:110px;font:16px/1.4 ui-monospace,Menlo,monospace;
   <div class="card" aria-labelledby="hSet">
     <h2 id="hSet" data-i="hSet">Settings</h2>
     <div class="row">
-      <label><span data-i="winL">Averaging window</span><select id="win"><option value="10">10 s</option><option value="20">20 s</option><option value="30">30 s</option><option value="60">60 s</option><option value="120">120 s</option></select></label>
+      <label><span data-i="winL">Averaging window</span><select id="win"><option value="0">Automatic</option><option value="10">10 s</option><option value="20">20 s</option><option value="30">30 s</option><option value="60">60 s</option><option value="120">120 s</option></select></label>
       <label><span data-i="sensL">Sensitivity</span><input id="sens" type="range" min="0.5" max="2.5" step="0.1" style="width:9em;min-height:44px"></label>
       <label><span data-i="hpL">Filter</span><select id="hp"><option value="0" data-i="auto">auto</option><option value="300">300</option><option value="600">600</option><option value="1000">1000</option><option value="2000">2000</option></select></label>
-    </div>
-    <div class="row" id="micRow" hidden>
-      <label><span data-i="micL">Microphone</span><select id="micSel" style="width:auto;max-width:100%"></select></label>
     </div>
     <div class="row">
       <label><span data-i="tolBL">Tolerance, s/day (balance)</span><input id="tolB" type="number" inputmode="decimal"></label>
@@ -324,9 +323,14 @@ textarea{width:100%;min-height:110px;font:16px/1.4 ui-monospace,Menlo,monospace;
     </div>
     <div class="row">
       <label><span data-i="ppmL">Phone clock correction, ppm</span><input id="ppm" type="number" step="0.1"></label>
-      <button id="cal" data-i="cal">Calibrate with a quartz clock</button>
+      <button id="cal" data-i="cal">Test the phone with a quartz clock</button>
     </div>
+    <div id="calBox" class="calbox" hidden><p id="calTxt"></p><div class="cbar" id="calBarW"><i id="calBar"></i></div>
+      <div class="row" id="calAsk" hidden><button id="calUse" class="pri" data-i="calUse">Correct all measurements</button><button id="calNo" data-i="calNo">Don't correct</button></div></div>
     <p class="small mut" style="margin:8px 0 0" id="calMsg"></p>
+    <div class="row" id="micRow" hidden>
+      <label><span data-i="micL">Microphone</span><select id="micSel" style="width:auto;max-width:100%"></select></label>
+    </div>
   </div>
 
   <div class="card help" aria-labelledby="hHelp">
@@ -454,7 +458,15 @@ const TG = (() => {
       this.ticks = []; // {t, amp, idx}
       this.rLen = Math.round(6.5 * this.fs); this.ring = new Float32Array(this.rLen);
       this.Pac = null; this.acConf = 0; this.Pfit = null; this.lastAc = 0;
+      this.gapLog = [];
     }
+
+    // corrected dropouts since the start; the same one is found again by every analysis, a chance find soon disappears
+    noteGap(t) {
+      const near = Math.max(2, 6 * (this.Pfit || this.Pac || 0)); let g = this.gapLog.find(v => Math.abs(v.t - t) < near);
+      if (!g) this.gapLog.push(g = { t, first: this.time }); g.seen = this.time;
+    }
+    gapCount() { return this.gapLog.filter(g => g.seen - g.first >= 1.5).length; }
 
     get time() { return this.i / this.fs; }
 
@@ -587,6 +599,7 @@ const TG = (() => {
         ns.push(ns[k - 1] + d); ts.push(tk[k].t);
       }
       const pc = joinPieces(ns, ts);
+      if (pc) for (let k = 1; k < pc.length; k++) if (pc[k] !== pc[k - 1]) this.noteGap(tk[k].t);
       let f = fit3(ns, ts);
       if (!f) return null;
       // robust refit
@@ -813,11 +826,23 @@ const D = {
   tolBL: [`Tolerance, s/day (balance)`, `Допуск, с/сут (баланс)`, `Toleranță, s/zi (balansier)`], tolPL: [`Tolerance, s/day (pendulum)`, `Допуск, с/сут (маятник)`, `Toleranță, s/zi (pendul)`],
   pitchL: [`Pendulum nut thread pitch, mm`, `Шаг резьбы гайки маятника, мм`, `Pasul filetului piuliței pendulului, mm`], pitchPh: [`e.g. 0.7`, `напр. 0,7`, `ex. 0,7`],
   ppmL: [`Phone clock correction, ppm`, `Поправка часов телефона, ppm`, `Corecția ceasului telefonului, ppm`],
-  cal: [`Calibrate with a quartz clock`, `Калибровать по кварцевым часам`, `Calibrează cu un ceas cu quarț`],
-  calHint: [`A quartz clock with a seconds hand (1 beat per second) is more accurate than the phone. Listen to it for 1–2 minutes and tap “Calibrate” — the correction then applies to all measurements. Without it, the phone's own error is usually 2–4 s/day.`,
-    `Кварцевые часы с секундной стрелкой (1 удар в секунду) идут точнее телефона. Послушайте их 1–2 минуты и нажмите «Калибровать» — поправка учтётся во всех замерах. Без неё погрешность телефона обычно 2–4 с/сут.`,
-    `Un ceas cu quarț cu secundar (1 bătaie pe secundă) este mai precis decât telefonul. Ascultați-l 1–2 minute și apăsați „Calibrează” — corecția se aplică apoi tuturor măsurătorilor. Fără ea, eroarea telefonului este de obicei 2–4 s/zi.`],
-  calNeed: [`First listen to the quartz clock for 1–2 minutes (or open its recording).`, `Сначала послушайте кварцевые часы 1–2 минуты (или откройте их запись).`, `Mai întâi ascultați ceasul cu quarț 1–2 minute (sau deschideți înregistrarea lui).`],
+  cal: [`Test the phone with a quartz clock`, `Проверить телефон по кварцевым часам`, `Testează telefonul cu un ceas cu quarț`],
+  calHint: [`A quartz clock whose seconds hand ticks once per second is more accurate than the phone. Tap the button and press the phone's microphone against it: the test takes 1–4 minutes and shows the phone's error, which can then be corrected in all measurements. Without correction the error is usually 2–4 s/day.`,
+    `Кварцевые часы, секундная стрелка которых тикает раз в секунду, идут точнее телефона. Нажмите кнопку и прижмите к ним микрофон телефона: проверка занимает 1–4 минуты и показывает погрешность телефона, которую затем можно учесть во всех замерах. Без поправки погрешность обычно 2–4 с/сут.`,
+    `Un ceas cu quarț al cărui secundar ticăie o dată pe secundă este mai precis decât telefonul. Apăsați butonul și lipiți microfonul telefonului de el: testul durează 1–4 minute și arată eroarea telefonului, care poate fi apoi corectată în toate măsurătorile. Fără corecție, eroarea este de obicei 2–4 s/zi.`],
+  calStop: [`Cancel the test`, `Отменить проверку`, `Anulează testul`],
+  calWait: [`Listening to the quartz clock · {d} s. Keep the phone and the clock still.`, `Слушаю кварцевые часы · {d} с. Не двигайте телефон и часы.`, `Ascult ceasul cu quarț · {d} s. Nu mișcați telefonul și ceasul.`],
+  calNoTick: [`Can't hear a clear tick once per second ({d} s). Move the phone closer or to another spot on the clock.`, `Не слышно чёткого тиканья раз в секунду ({d} с). Придвиньте телефон ближе или к другому месту часов.`, `Nu se aude clar un ticăit pe secundă ({d} s). Apropiați telefonul sau mutați-l în alt loc pe ceas.`],
+  calRun: [`Listening · {d} s · so far {x} s/day (±{e}). The test ends by itself when the figure is reliable.`, `Слушаю · {d} с · пока {x} с/сут (±{e}). Проверка закончится сама, когда число станет надёжным.`, `Ascult · {d} s · până acum {x} s/zi (±{e}). Testul se încheie singur când cifra este sigură.`],
+  calRes: [`Result: without correction, this phone shows {x} s/day (±{e}) for a clock that is exactly right. Sound gaps corrected during the test: {g}.`, `Результат: без поправки этот телефон показывает {x} с/сут (±{e}) для часов, которые идут точно. Исправлено пропусков звука за время проверки: {g}.`, `Rezultat: fără corecție, acest telefon arată {x} s/zi (±{e}) pentru un ceas care merge exact. Întreruperi de sunet corectate în timpul testului: {g}.`],
+  calSmall: [`The error is no larger than the uncertainty, so a correction isn't needed.`, `Погрешность не больше неопределённости, поправка не нужна.`, `Eroarea nu este mai mare decât incertitudinea, deci corecția nu este necesară.`],
+  calPoor: [`The result is too uncertain (±{e} s/day). Try again in a quieter place or with another clock.`, `Результат слишком неточен (±{e} с/сут). Попробуйте ещё раз в более тихом месте или с другими часами.`, `Rezultatul este prea nesigur (±{e} s/zi). Încercați din nou într-un loc mai liniștit sau cu alt ceas.`],
+  calUse: [`Correct this in all measurements`, `Учитывать во всех замерах`, `Corectează în toate măsurătorile`],
+  calNo: [`Don't correct`, `Не учитывать`, `Nu corecta`],
+  testOn: [`Testing the phone — see Settings below.`, `Идёт проверка телефона — см. настройки ниже.`, `Se testează telefonul — vedeți Setări mai jos.`],
+  winAuto: [`Automatic ({n} s)`, `Автоматически ({n} с)`, `Automat ({n} s)`],
+  stRetuned: [`New measurement after the changed setting · {sr} Hz · {pipe}`, `Новый замер после изменения настройки · {sr} Гц · {pipe}`, `Măsurătoare nouă după schimbarea setării · {sr} Hz · {pipe}`],
+  gapL: [`Sound gaps corrected: {n}`, `Исправлено пропусков звука: {n}`, `Întreruperi de sunet corectate: {n}`],
   calBad: [`This doesn't look like a quartz clock with 1 beat per second. Calibration unchanged.`, `Это не похоже на кварцевые часы с 1 ударом в секунду. Калибровка не изменена.`, `Nu pare un ceas cu quarț cu o bătaie pe secundă. Calibrarea nu s-a schimbat.`],
   calDone: [`Done: correction {p} ppm (≈ {s} s/day). It applies to all measurements.`, `Готово: поправка {p} ppm (≈ {s} с/сут). Она учитывается во всех замерах.`, `Gata: corecție {p} ppm (≈ {s} s/zi). Se aplică tuturor măsurătorilor.`],
   tgtNotSet: [`— not set —`, `— не задана —`, `— nesetată —`],
@@ -873,7 +898,7 @@ const X = {
   bph: {
     t: [`Rate, beats per hour`, `Частота, ударов в час`, `Frecvența, bătăi pe oră`],
     w: [`How many beats the clock makes per hour. Every tick and every tock counts as one beat (one swing of the balance or pendulum).`, `Сколько ударов часы делают за час. Каждый «тик» и каждый «так» — отдельный удар (одно полуколебание баланса или маятника).`, `Câte bătăi face ceasul într-o oră. Fiecare „tic” și fiecare „tac” se numără ca o bătaie (o semioscilație a balansierului sau a pendulului).`],
-    h: [`A straight line is fitted through the arrival times of all beats in the averaging window (Settings, 30 s by default). Its slope is the average beat period; 3600 ÷ period = beats per hour.`, `Через моменты всех ударов в окне усреднения (настройки, по умолчанию 30 с) проводится прямая. Её наклон — средний период удара; 3600 ÷ период = удары в час.`, `Prin momentele tuturor bătăilor din fereastra de mediere (Setări, implicit 30 s) se trasează o dreaptă. Panta ei este perioada medie a bătăii; 3600 ÷ perioadă = bătăi pe oră.`],
+    h: [`A straight line is fitted through the arrival times of all beats in the averaging window (Settings; automatic means 30 s for a balance wheel and 120 s for a pendulum). Its slope is the average beat period; 3600 ÷ period = beats per hour.`, `Через моменты всех ударов в окне усреднения (настройки; автоматически — 30 с для баланса и 120 с для маятника) проводится прямая. Её наклон — средний период удара; 3600 ÷ период = удары в час.`, `Prin momentele tuturor bătăilor din fereastra de mediere (Setări; automat înseamnă 30 s la balansier și 120 s la pendul) se trasează o dreaptă. Panta ei este perioada medie a bătăii; 3600 ÷ perioadă = bătăi pe oră.`],
     n: [`It should match the clock's design rate. Common balance clocks: 14,400, 18,000 or 21,600; a seconds pendulum about 1 m long: 3,600. Use the target calculator if you don't know it.`, `Должна совпадать с расчётной частотой часов. Частые значения для баланса: 14 400, 18 000, 21 600; для секундного маятника длиной около метра — 3 600. Если не знаете — воспользуйтесь расчётом цели.`, `Trebuie să corespundă frecvenței de construcție. Valori uzuale la balansier: 14 400, 18 000, 21 600; la un pendul de secundă de circa un metru: 3 600. Dacă nu o știți, folosiți calculul țintei.`],
   },
   per: {
@@ -905,6 +930,12 @@ const X = {
     w: [`How many beats were heard and used, out of how many the rhythm says should have happened in the averaging window.`, `Сколько ударов услышано и использовано из того числа, которое должно было прозвучать за окно усреднения.`, `Câte bătăi au fost auzite și folosite, din câte ar fi trebuit să fie conform ritmului în fereastra de mediere.`],
     h: [`Each detected beat is placed on the expected rhythm; gaps count as missed beats, and beats far off the rhythm are rejected as noise.`, `Каждый найденный удар ставится на ожидаемый ритм; пропуски считаются потерянными ударами, а удары далеко от ритма отбрасываются как шум.`, `Fiecare bătaie detectată este așezată pe ritmul așteptat; golurile se numără ca bătăi pierdute, iar bătăile departe de ritm sunt eliminate ca zgomot.`],
     n: [`Over 90 % is good. Lower means quiet beats or noise — move the phone or tap “↺ Reset”.`, `Больше 90 % — хорошо. Меньше — тихие удары или шум: передвиньте телефон или нажмите «↺ Сбросить».`, `Peste 90 % e bine. Mai puțin înseamnă bătăi slabe sau zgomot — mutați telefonul sau apăsați „↺ Resetează”.`],
+  },
+  gap: {
+    t: [`Sound gaps corrected`, `Исправленные пропуски звука`, `Întreruperi de sunet corectate`],
+    w: [`How many times the sound from the phone jumped during this measurement and was put right.`, `Сколько раз за этот замер звук телефона «прыгнул» и был исправлен.`, `De câte ori a sărit sunetul telefonului în această măsurătoare și a fost corectat.`],
+    h: [`The browser sometimes loses a piece of sound or plays it slightly too fast or too slow. All later beats are then shifted by the same amount. The page finds the shift and removes it.`, `Браузер иногда теряет кусочек звука или воспроизводит его чуть быстрее или медленнее. Тогда все следующие удары сдвигаются на одну и ту же величину. Страница находит этот сдвиг и убирает его.`, `Browserul pierde uneori o bucată de sunet sau o redă puțin prea repede ori prea încet. Toate bătăile următoare se decalează atunci cu aceeași valoare. Pagina găsește decalajul și îl elimină.`],
+    n: [`0 is best; a few per minute are handled well. Many: close other apps and tabs, or measure from a recording instead. A clock that is bumped can also be counted here.`, `Лучше всего 0; несколько в минуту — не проблема. Если много: закройте другие приложения и вкладки или измеряйте по записи. Толчок часов тоже может попасть в этот счёт.`, `Ideal este 0; câteva pe minut nu sunt o problemă. Dacă sunt multe: închideți alte aplicații și file sau măsurați dintr-o înregistrare. Și un ceas lovit poate fi numărat aici.`],
   },
   snr: {
     t: [`Signal/noise`, `Сигнал/шум`, `Semnal/zgomot`],
@@ -1071,9 +1102,21 @@ const SV = {
   tolBL: `Tolerans, s/dygn (balanshjul)`, tolPL: `Tolerans, s/dygn (pendel)`,
   pitchL: `Gängstigning på pendelns mutter, mm`, pitchPh: `t.ex. 0,7`,
   ppmL: `Korrigering av telefonens klocka, ppm`,
-  cal: `Kalibrera med en kvartsklocka`,
-  calHint: `En kvartsklocka med sekundvisare (1 slag i sekunden) är noggrannare än telefonen. Lyssna på den i 1–2 minuter och tryck på ”Kalibrera med en kvartsklocka” – korrigeringen gäller sedan alla mätningar. Utan den är telefonens eget fel oftast 2–4 s/dygn.`,
-  calNeed: `Lyssna först på kvartsklockan i 1–2 minuter (eller öppna en inspelning av den).`,
+  cal: `Testa telefonen med en kvartsklocka`,
+  calHint: `En kvartsklocka där sekundvisaren tickar en gång i sekunden är noggrannare än telefonen. Tryck på knappen och håll telefonens mikrofon mot klockan: testet tar 1–4 minuter och visar telefonens fel, som sedan kan räknas bort i alla mätningar. Utan korrigering är felet oftast 2–4 s/dygn.`,
+  calStop: `Avbryt testet`,
+  calWait: `Lyssnar på kvartsklockan · {d} s. Rör inte telefonen eller klockan.`,
+  calNoTick: `Det hörs inget tydligt tick en gång i sekunden ({d} s). Flytta telefonen närmare eller till ett annat ställe på klockan.`,
+  calRun: `Lyssnar · {d} s · hittills {x} s/dygn (±{e}). Testet avslutas av sig självt när siffran är säker.`,
+  calRes: `Resultat: utan korrigering visar den här telefonen {x} s/dygn (±{e}) för en klocka som går helt rätt. Rättade ljudglapp under testet: {g}.`,
+  calSmall: `Felet är inte större än osäkerheten, så ingen korrigering behövs.`,
+  calPoor: `Resultatet är för osäkert (±{e} s/dygn). Försök igen på en tystare plats eller med en annan klocka.`,
+  calUse: `Räkna bort felet i alla mätningar`,
+  calNo: `Korrigera inte`,
+  testOn: `Telefonen testas – se Inställningar längre ner.`,
+  winAuto: `Automatiskt ({n} s)`,
+  stRetuned: `Ny mätning efter ändrad inställning · {sr} Hz · {pipe}`,
+  gapL: `Rättade ljudglapp: {n}`,
   calBad: `Det här ser inte ut som en kvartsklocka med 1 slag i sekunden. Kalibreringen är oförändrad.`,
   calDone: `Klart: korrigering {p} ppm (≈ {s} s/dygn). Den gäller alla mätningar.`,
   tgtNotSet: `– inte angivet –`,
@@ -1127,7 +1170,7 @@ const SVX = {
   bph: {
     t: `Slagtal, slag per timme`,
     w: `Hur många slag klockan gör i timmen. Varje tick och varje tack räknas som ett slag, det vill säga en halvsvängning hos balanshjulet (oron) eller pendeln. Det har inget med timslagen att göra.`,
-    h: `En rät linje anpassas till tidpunkterna för alla slag i mätfönstret (”Medelvärde över” i Inställningar, 30 s som standard). Linjens lutning är medeltiden mellan slagen; 3600 ÷ den tiden = slag per timme.`,
+    h: `En rät linje anpassas till tidpunkterna för alla slag i mätfönstret (”Medelvärde över” i Inställningar; automatiskt är det 30 s för balanshjul och 120 s för pendel). Linjens lutning är medeltiden mellan slagen; 3600 ÷ den tiden = slag per timme.`,
     n: `Det ska stämma med slagtalet klockan är byggd för. Vanligt för balanshjul: 14 400, 18 000 eller 21 600; en sekundpendel som är ungefär 1 m lång: 3 600. Räkna ut rätt slagtal om du inte vet det.`,
   },
   per: {
@@ -1160,6 +1203,12 @@ const SVX = {
     h: `Varje slag som hittas placeras in i den förväntade rytmen; luckor räknas som missade slag, och slag långt utanför rytmen sorteras bort som störningar.`,
     n: `Över 90 % är bra. Lägre betyder svaga slag eller störande ljud – flytta telefonen eller tryck på ”↺ Nollställ”.`,
   },
+  gap: {
+    t: `Rättade ljudglapp`,
+    w: `Hur många gånger ljudet från telefonen har hoppat till under mätningen och rättats.`,
+    h: `Webbläsaren tappar ibland en bit ljud eller spelar det lite för fort eller för sakta. Då förskjuts alla slag efteråt lika mycket. Sidan hittar förskjutningen och tar bort den.`,
+    n: `0 är bäst; några i minuten går bra. Om det är många: stäng andra appar och flikar, eller mät från en inspelning i stället. En stöt mot klockan kan också räknas här.`,
+  },
   snr: {
     t: `Signal/brus`,
     w: `Hur mycket starkare slagen är än bakgrundsljudet.`,
@@ -1189,10 +1238,11 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('tg.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('tg.' + k, JSON.stringify(v)); } catch (e) {} },
 };
-const S = Object.assign({ lang: 'sv', type: 'balance', target: null, win: 30, sens: 1, hp: 0, ppm: 0, tolB: 60, tolP: 20, pitch: null, clock: null, view: 'roll', tapeWin: 60, tapeView: 'beats', thrMode: 'auto', thrDb: -55, mic: null }, store.get('settings', {}));
+const S = Object.assign({ lang: 'sv', type: 'balance', target: null, win: 0, sens: 1, hp: 0, ppm: 0, tolB: 60, tolP: 20, pitch: null, clock: null, view: 'roll', tapeWin: 60, tapeView: 'beats', thrMode: 'auto', thrDb: -55, mic: null }, store.get('settings', {}));
 const TAPE_WINS = [60, 180, 300, 600, 900, 1800, 3600, 10800];
 if (!TAPE_WINS.includes(Number(S.tapeWin))) S.tapeWin = 60;
 if (!LANGS.includes(S.lang)) S.lang = 'sv';
+if (!S.v) { S.v = 2; if (Number(S.win) === 30) S.win = 0; } // 30 s used to be the default for every clock: now automatic
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isApp = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 const saveS = () => store.set('settings', S);
@@ -1226,23 +1276,27 @@ function hold() {
   els.forEach((el, i) => { if (h[i] > (held.get(el) || 0)) { held.set(el, h[i]); el.style.minHeight = h[i] + 'px'; } });
 }
 function unhold() { held.forEach((h, el) => { el.style.minHeight = ''; }); held.clear(); }
-function steady(update) {
+function steady(update, loose) {
   const seen = el => { const b = el.getBoundingClientRect(); return b.height > 0 && b.top >= 0 && b.top < innerHeight; };
   const a = noAnchor && scrollY > 0 ? [...document.querySelectorAll('.card h2,.stats,.adv,.scr h2,.fig,.thr,#thS,.row,summary')].find(seen) : null, y = a && a.getBoundingClientRect().top;
-  update(); hold();
+  update(); if (!loose) hold();
   const d = a ? a.getBoundingClientRect().top - y : 0;
   if (Math.abs(d) >= 1) scrollBy(0, d);
 }
 let adjT = -1e9; // time of the last threshold / sensitivity change: the readout rests while a control is being moved
+let retune = false; // beats found with the old setting must not mix with the new ones
+const tuned = () => { adjT = performance.now(); retune = mode === 'live'; };
 const adjusting = () => scopeDrag || performance.now() - adjT < 800;
 const Pnow = () => eng && (eng.Pfit || eng.Pac);
 const ppmK = () => 1 + (Number(S.ppm) || 0) * 1e-6;
 const tol = () => Number(S.type === 'balance' ? S.tolB : S.tolP) || 30;
 
 const dbLv = db => Math.pow(10, Number(db) / 20);
+const autoWin = () => S.type === 'pendulum' ? 120 : 30, winSec = () => Number(S.win) || autoWin(); // pendulums beat slowly and need longer
+const winUI = () => { $('win').options[0].textContent = t('winAuto', { n: autoWin() }); $('win').value = String(S.win); };
 const keepSec = () => Math.max(Number(S.tapeWin), 120) + 60;
 function newEngine(fs, isFile) {
-  const e = new TG.Engine(fs, { type: S.type, sens: S.sens, hp: S.hp || undefined, keepSec: isFile ? 1e9 : keepSec(), thrMode: S.thrMode, thrManual: dbLv(S.thrDb) });
+  const e = new TG.Engine(fs, { type: ptest ? 'pendulum' : S.type, sens: S.sens, hp: ptest ? undefined : S.hp || undefined, keepSec: isFile || ptest ? 1e9 : keepSec(), thrMode: ptest ? 'auto' : S.thrMode, thrManual: dbLv(S.thrDb) });
   par = 0; lastTickT = -1;
   e.onTick = tt => {
     const P = e.Pfit || e.Pac;
@@ -1269,10 +1323,10 @@ function applyLang() {
   $('pz').textContent = t(paused ? 'resume' : 'pause');
   $('tapeWin').innerHTML = TAPE_WINS.map(v => `<option value="${v}"${v === Number(S.tapeWin) ? ' selected' : ''}>${fmtDur(v)}</option>`).join('');
   document.querySelectorAll('.xp:not([hidden])').forEach(el => { if (el.dataset.k) el.innerHTML = xHtml(el.dataset.k); });
-  $('glossBody').innerHTML = ['rate', 'tgt', 'bph', 'per', 'be', 'jit', 'seg', 'cnt', 'snr', 'thr', 'tape'].map(k => `<div class="xp">${xHtml(k)}</div>`).join('');
+  $('glossBody').innerHTML = ['rate', 'tgt', 'bph', 'per', 'be', 'jit', 'seg', 'cnt', 'gap', 'snr', 'thr', 'tape'].map(k => `<div class="xp">${xHtml(k)}</div>`).join('');
   $('status').textContent = t(stKey[0], stKey[1]);
   if (micKey) $('micwhy').textContent = t(micKey, micPar) + (micKey !== 'micClaude' && window.self !== window.top ? ' ' + t('micClaude') : '');
-  $('calMsg').textContent = t('calHint');
+  $('calMsg').textContent = t('calHint'); $('cal').textContent = t(ptest ? 'calStop' : 'cal'); if (calSay) calText(...calSay); winUI();
   if ($('micSel').options.length) $('micSel').options[0].textContent = t('micAuto');
   renderPresets(); renderJ(); gearCalc(); refresh(); drawScope(); drawTape();
   $('oRes').textContent = ''; $('recMsg').textContent = ''; $('jMsg').textContent = '';
@@ -1291,7 +1345,8 @@ const gaugePos = d => 50 + 50 * Math.sign(d) * Math.min(1, Math.log10(1 + Math.a
 
 /* ---------- type / presets / target ---------- */
 function setType(ty) {
-  S.type = ty; saveS();
+  if (ptest) stopLive();
+  S.type = ty; saveS(); winUI();
   $('tBal').setAttribute('aria-pressed', ty === 'balance'); $('tPen').setAttribute('aria-pressed', ty === 'pendulum');
   if (eng) eng.setOptions({ type: ty, hp: S.hp || (ty === 'balance' ? 1000 : 400) });
   renderPresets(); refresh();
@@ -1324,18 +1379,19 @@ function corrected(r) {
   const P = r.P / ppmK();
   return { P, bph: 3600 / P, dev: S.target ? ((3600 / S.target) / P - 1) * 86400 : null, se: r.relSe * 86400 };
 }
-function ready(r) { return r && r.beats >= 16 && r.span >= Math.min(mode === 'file' ? 8 : S.win * 0.6, 12); }
+function ready(r) { return r && r.beats >= 16 && r.span >= Math.min(mode === 'file' ? 8 : winSec() * 0.6, 12); }
 
 function refresh() {
-  const r = last, bigv = $('bigv'), bigu = $('bigu'), bigl = $('bigl');
+  const r = ptest ? null : last, bigv = $('bigv'), bigu = $('bigu'), bigl = $('bigl');
   ['sBph', 'sPer', 'sBe', 'sJit', 'sSeg', 'sCnt'].forEach(k => $(k).textContent = '—');
+  $('gapL').textContent = t('gapL', { n: !eng || ptest ? '–' : mode === 'file' ? (r ? r.gaps : 0) : eng.gapCount() });
   const cm = $('cmp'); cm.hidden = !(before && !paused && mode === 'live'); cm.textContent = '\u00a0';
   $('sBe').className = 'v num'; bigl.className = 'mut'; $('lpm').textContent = '';
   const tp = gaugePos(tol()) - 50;
   $('tz').style.left = (50 - tp) + '%'; $('tz').style.width = (2 * tp) + '%';
   if (!eng || !r) {
     bigv.textContent = '—'; bigu.textContent = ''; $('gm').style.left = '50%';
-    bigl.textContent = !eng ? t('waiting') : Pnow() ? t('rhythmFound') : (mode === 'live' ? t('searching') : t('noBeats'));
+    bigl.textContent = ptest ? t('testOn') : !eng ? t('waiting') : Pnow() ? t('rhythmFound') : (mode === 'live' ? t('searching') : t('noBeats'));
     advice(null); suggest(null); return;
   }
   const c = corrected(r);
@@ -1378,7 +1434,8 @@ function advice(r, c, ok) {
   advAt = performance.now();
   const el = $('adv'); let cls = ''; const h = [];
   const pen = S.type === 'pendulum';
-  if (paused) h.push(t('advPaused'));
+  if (ptest) h.push(t('testOn'));
+  else if (paused) h.push(t('advPaused'));
   else if (!r) h.push(mode === 'live' ? t('advListen') : t('advIdle'));
   else if (!ok) h.push(t('advCollect'));
   else {
@@ -1510,9 +1567,10 @@ function applyThr() {
 }
 function setThrMode(m) {
   if (m === 'manual' && S.thrMode !== 'manual' && eng && eng.thr > 0) S.thrDb = Math.max(-100, Math.min(-10, Math.round(40 * Math.log10(eng.thr)) / 2));
+  if (m === 'auto' && S.thrMode !== 'auto') tuned();
   S.thrMode = m; saveS(); applyThr();
 }
-function setThrDb(db) { adjT = performance.now(); S.thrDb = Math.max(-100, Math.min(-10, Math.round(db * 2) / 2)); saveS(); applyThr(); }
+function setThrDb(db) { tuned(); S.thrDb = Math.max(-100, Math.min(-10, Math.round(db * 2) / 2)); saveS(); applyThr(); }
 function snrShow(snr) {
   $('snrb').style.width = Math.max(0, Math.min(100, snr / 40 * 100)) + '%';
   if (mode === 'live' && performance.now() - snrAt < 1000) return;
@@ -1586,11 +1644,16 @@ function drawTape() {
 function analyzeNow(force) {
   if (!eng) return;
   if (mode === 'live' && !force && adjusting()) return;
+  if (ptest) { testTick(); return; }
   if (paused) { refresh(); return; }
-  last = eng.analyze(mode === 'file' ? 0 : S.win);
+  if (retune && mode === 'live') {
+    retune = false; eng.ticks.length = 0; eng.Pfit = null; par = 0; lastTickT = -1; last = lastTape = null; lastSeg = []; lastTapeAt = 0;
+    status('stRetuned', { sr: nf(eng.fs), pipe: pathTxt() });
+  }
+  last = eng.analyze(mode === 'file' ? 0 : winSec());
   const tw = Number(S.tapeWin), now = performance.now(), every = tw <= 60 ? 0 : tw <= 600 ? 1500 : tw <= 1800 ? 3000 : 6000;
   if (mode === 'file') lastTape = last;
-  else if (force || !lastTape || now - lastTapeAt >= every) { lastTape = tw === S.win ? last : eng.analyze(tw); lastTapeAt = now; }
+  else if (force || !lastTape || now - lastTapeAt >= every) { lastTape = tw === winSec() ? last : eng.analyze(tw); lastTapeAt = now; }
   const r60 = mode === 'file' ? last : tw === 60 ? lastTape : eng.analyze(60);
   lastSeg = r60 ? TG.segments(r60, 10) : [];
   calm = mode === 'live' && !force; steady(() => { refresh(); drawTape(); }); calm = false;
@@ -1624,7 +1687,7 @@ async function pickMic(st) {
 const pathTxt = () => { const l = stream && stream.getAudioTracks()[0].label, n = isIOS && l ? l : t(pipe); return eng && eng.fs < 32000 ? t('micPoor', { m: n }) : n; };
 async function startLive() {
   clearTimeout(rpTimer); fileRun++; fileData = null; // a pending re-analysis of a recording must not take over live mode
-  $('mic').hidden = true; unhold();
+  steady(() => { $('mic').hidden = true; unhold(); }, true);
   if (isLocal()) { micFail('micLocal'); return; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.isSecureContext) { micFail('micNoApi'); return; }
   status('stReq');
@@ -1654,9 +1717,9 @@ async function startLive() {
     }
     src.connect(node); node.connect(sink);
   } catch (e) { stopLive(); micFail('micAudio'); return; }
-  mode = 'live'; last = lastTape = null; lastSeg = []; document.body.classList.add('live');
+  mode = 'live'; last = lastTape = null; lastSeg = []; steady(() => document.body.classList.add('live'), true);
   paused = false; before = null; lastTapeAt = 0;
-  $('go').textContent = t('stop'); $('go').classList.add('on'); $('rst').hidden = false; $('pz').hidden = false; $('pz').textContent = t('pause'); $('pz').classList.remove('on');
+  $('go').textContent = t('stop'); $('go').classList.add('on'); $('rst').hidden = false; $('pz').hidden = !!ptest; $('pz').textContent = t('pause'); $('pz').classList.remove('on');
   status('stListen', { sr: nf(eng.fs), pipe: pathTxt() });
   try { if (navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); } catch (e) {}
   clearInterval(timer); timer = setInterval(analyzeNow, 400);
@@ -1707,10 +1770,11 @@ function stopLive() {
   try { node && node.disconnect(); } catch (e) {}
   try { ctx && ctx.close(); } catch (e) {}
   try { lock && lock.release(); } catch (e) {}
-  stream = node = ctx = lock = null; document.body.classList.remove('live');
+  stream = node = ctx = lock = null; steady(() => document.body.classList.remove('live'), true);
   if (mode === 'live') { mode = 'idle'; status('stStopped'); }
   $('go').textContent = t('listen'); $('go').classList.remove('on'); $('rst').hidden = true; $('pz').hidden = true;
   paused = false; before = null; if (eng) eng.detect = true;
+  if (ptest) testOff();
 }
 function pauseLive() {
   if (mode !== 'live' || !eng) return;
@@ -1719,7 +1783,7 @@ function pauseLive() {
     paused = true; eng.detect = false;
     status('stPaused');
   } else {
-    paused = false;
+    paused = false; retune = false;
     eng.reset(); eng.detect = true; par = 0; lastTickT = -1; last = lastTape = null; lastSeg = []; scopeScale = 1e-3; lastTapeAt = 0;
     status('stResumed', { sr: nf(eng.fs), pipe: pathTxt() });
   }
@@ -1728,7 +1792,7 @@ function pauseLive() {
 }
 function resetLive() {
   if (mode !== 'live' || !eng) return;
-  envScale = 1e-4;
+  envScale = 1e-4; retune = false;
   eng.reset(); eng.detect = true; paused = false; par = 0; lastTickT = -1; last = lastTape = null; lastSeg = []; scopeScale = 1e-3; lastTapeAt = 0;
   $('pz').textContent = t('pause'); $('pz').classList.remove('on');
   $('recMsg').textContent = ''; $('oRes').textContent = '';
@@ -1740,6 +1804,39 @@ function micFail(key, p) {
   micKey = key; micPar = p;
   $('micwhy').textContent = t(key, p) + (key !== 'micClaude' && window.self !== window.top ? ' ' + t('micClaude') : '');
   $('mic').hidden = false; status(key === 'micLocal' ? 'stLocal' : 'stMicFail');
+}
+
+/* ---------- test of the phone against a quartz clock (one tick per second) ---------- */
+let ptest = null, calPpm = 0, calSay = null; // ptest: a test is running (S.type and the target are left alone)
+const TEST_MIN = 60, TEST_MAX = 240; // seconds
+const sgn = v => (v < 0 ? '−' : '+') + nf(Math.abs(v), 1);
+function calText(k, p, k2) { calSay = [k, p, k2]; $('calTxt').textContent = t(k, p) + (k2 ? ' ' + t(k2) : ''); }
+function testOff(msg) { ptest = null; calSay = null; $('calBox').hidden = true; $('cal').textContent = t('cal'); $('calMsg').textContent = msg || t('calHint'); if (mode === 'idle' && !msg) clearShown(); else steady(refresh); }
+function clearShown() { eng = last = lastTape = null; lastSeg = []; status('stInit'); steady(() => { refresh(); drawScope(); drawTape(); }); }
+async function testStart() {
+  if (ptest) { if (mode === 'live') stopLive(); else testOff(); return; } // the button says Cancel
+  if (mode === 'file' && last && ready(last) && Math.abs(last.P - 1) < 0.02) { testResult(last, last.gaps); return; } // a recording of a quartz clock
+  if (mode === 'live') stopLive();
+  const me = ptest = {};
+  $('calBox').hidden = false; $('calBarW').hidden = false; $('calBar').style.width = '0'; $('calAsk').hidden = true; $('calMsg').textContent = t('calHint'); $('cal').textContent = t('calStop'); calText('stReq');
+  await startLive();
+  if (mode === 'live' && ptest === me) { steady(refresh); return; } // testTick goes on from here
+  if (mode === 'live') stopLive(); // cancelled while the microphone was starting
+  if (!$('mic').hidden) testOff($('micwhy').textContent);
+}
+function testTick() {
+  const r = eng.analyze(0), d = Math.round(eng.time), ok = r && r.beats >= 16 && r.coverage > 0.6 && Math.abs(r.P - 1) < 0.02, e = ok ? r.relSe * 86400 : 0;
+  $('calBar').style.width = Math.min(100, eng.time / TEST_MAX * 100) + '%';
+  if (ok) calText('calRun', { d, x: sgn((1 / r.P - 1) * 86400), e: nf(Math.max(e, 0.1), 1) }); else calText(d < 30 ? 'calWait' : 'calNoTick', { d });
+  if (ok && ((r.span >= TEST_MIN && e <= 0.5) || r.span >= TEST_MAX)) {
+    const g = eng.gapCount(); ptest = null; stopLive(); $('cal').textContent = t('cal'); clearShown(); testResult(r, g);
+  } else if (eng.time > TEST_MAX + 30) { stopLive(); $('calMsg').textContent = t('calBad'); }
+}
+function testResult(r, g) {
+  const ppm = (r.P - 1) * 1e6, x = (1 / r.P - 1) * 86400, e = Math.max(r.relSe * 86400, 0.1), bad = Math.abs(ppm) > 500 ? 'calBad' : e > 2.5 ? 'calPoor' : '';
+  $('calBox').hidden = !!bad; if (bad) { calSay = null; $('calMsg').textContent = t(bad, { e: nf(e, 1) }); return; }
+  calPpm = Math.round(ppm * 10) / 10; $('calBarW').hidden = true; $('calAsk').hidden = false;
+  calText('calRes', { x: sgn(x), e: nf(e, 1), g }, Math.abs(x) <= e ? 'calSmall' : '');
 }
 
 /* ---------- file ---------- */
@@ -1822,7 +1919,7 @@ function record() {
 
 /* ---------- settings ---------- */
 function loadSettingsUI() {
-  $('win').value = String(S.win); $('sens').value = S.sens; $('hp').value = String(S.hp);
+  winUI(); $('sens').value = S.sens; $('hp').value = String(S.hp);
   $('tolB').value = S.tolB; $('tolP').value = S.tolP; $('ppm').value = S.ppm || 0; $('pitch').value = S.pitch || '';
 }
 
@@ -1878,20 +1975,17 @@ $('gApply').onclick = () => { const v = gearCalc(); if (v) setTarget(Math.round(
 ['oH', 'oM', 'oS', 'oD'].forEach(id => $(id).addEventListener('input', obsCalc));
 $('oApply').onclick = () => { const v = obsCalc(); if (v) setTarget(Math.round(v * 10) / 10); };
 $('win').onchange = e => { S.win = Number(e.target.value); saveS(); analyzeNow(); };
-$('sens').oninput = e => { adjT = performance.now(); S.sens = Number(e.target.value); saveS(); if (eng) eng.setOptions({ sens: S.sens }); reprocess(); };
+$('sens').oninput = e => { tuned(); S.sens = Number(e.target.value); saveS(); if (eng) eng.setOptions({ sens: S.sens }); reprocess(); };
 $('micSel').onchange = e => { S.mic = e.target.value || null; saveS(); if (mode === 'live') { stopLive(); startLive(); } };
 if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => { if (mode === 'live') listMics(); });
-$('hp').onchange = e => { S.hp = Number(e.target.value); saveS(); if (eng) eng.setOptions({ hp: S.hp || (S.type === 'balance' ? 1000 : 400) }); reprocess(); };
+$('hp').onchange = e => { tuned(); S.hp = Number(e.target.value); saveS(); if (eng) eng.setOptions({ hp: S.hp || (S.type === 'balance' ? 1000 : 400) }); reprocess(); };
 ['tolB', 'tolP', 'pitch', 'ppm'].forEach(id => { $(id).onchange = e => { S[id] = Number(e.target.value) || (id === 'pitch' ? null : 0); saveS(); analyzeNow(); refresh(); }; });
-$('cal').onclick = () => {
-  const m = $('calMsg');
-  if (!last || !ready(last)) { m.textContent = t('calNeed'); return; }
-  const ppm = (last.P - 1) * 1e6;
-  if (Math.abs(ppm) > 500) { m.textContent = t('calBad'); return; }
-  S.ppm = Math.round(ppm * 10) / 10; saveS(); $('ppm').value = S.ppm;
-  m.textContent = t('calDone', { p: nf(S.ppm, 1), s: nf(Math.abs(S.ppm) * 0.0864, 1) });
-  analyzeNow();
+$('cal').onclick = testStart;
+$('calUse').onclick = () => {
+  S.ppm = calPpm; saveS(); $('ppm').value = S.ppm; $('calBox').hidden = true; calSay = null;
+  $('calMsg').textContent = t('calDone', { p: nf(S.ppm, 1), s: nf(Math.abs(S.ppm) * 0.0864, 1) }); analyzeNow();
 };
+$('calNo').onclick = () => { $('calBox').hidden = true; calSay = null; };
 $('clk').onchange = e => {
   S.clock = e.target.value || null; saveS();
   const c = curClock(); if (c) { if (c.type) setType(c.type); setTarget(c.target); }
