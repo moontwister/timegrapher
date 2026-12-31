@@ -7,7 +7,7 @@ shows how many seconds or minutes per day the clock gains or loses, checks tick�
 
 **Open it:** https://andriju.github.io/timegrapher/
 
-Interface: English (default), Русский, Română — switch in the top-right corner.
+Interface: English (default), Русский, Română, Svenska — switch in the top-right corner.
 
 ## How to use
 
