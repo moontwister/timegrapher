@@ -129,6 +129,9 @@ button.st[aria-expanded=true]{border-color:var(--steel)}
 .tgtTop label{color:var(--mut)}.tgtTop select{max-width:100%}
 .sugb{min-height:38px;padding:0 12px;background:var(--bg);border-color:var(--steel);color:var(--steel);font-weight:500;font-size:15px}
 #cmp{margin-top:8px;font-size:16px;font-weight:500}
+/* steady layout: values and advice change all the time while listening; nothing around them may move */
+@container (max-width:420px){.big{flex-direction:column;align-items:flex-start;gap:2px}#bigl,#cmp,#sBe{min-height:3.1em}}
+@media (max-width:600px){body.live .adv{min-height:250px}body.live .rsv{display:block;flex-basis:100%;min-height:38px}}
 </style>
 <main class="wrap">
   <div id="mic" class="mic" hidden>
@@ -173,6 +176,8 @@ button.st[aria-expanded=true]{border-color:var(--steel)}
 .legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin:0 6px 0 10px}
 .tape{margin-top:18px}
 .thr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:12px;font-size:15px}
+#thV{min-width:7.5em;min-height:1.55em}#snrv{min-width:min(9.6em,44vw);text-align:right;white-space:nowrap}
+@media (max-width:600px){#thV{flex-basis:100%}}
 #thS{width:100%;margin-top:8px;accent-color:#ff8a80;min-height:44px;background:transparent;border:0}
 #scope{touch-action:pan-y}#scope.drag{touch-action:none;cursor:ns-resize}
 .tape .fig{height:240px;background:var(--bg);border-radius:12px}
@@ -1173,7 +1178,26 @@ let scopeScale = 1e-3, envScale = 1e-4, scopeDrag = false, stKey = ['stInit'], m
 let paused = false, before = null, lastTapeAt = 0, lastSug = null;
 let fileData = null, fileRun = 0, rpTimer = 0;
 
-const status = (k, p) => { stKey = [k, p]; $('status').textContent = t(k, p); };
+const status = (k, p) => { stKey = [k, p]; steady(() => { $('status').textContent = t(k, p); }); };
+
+/* ---------- steady layout ---------- */
+// These boxes keep the tallest height they have had since the measurement was started. If something above the visible part
+// still has to grow, the scroll position makes up for it where the browser doesn't do that itself (Safari).
+const held = new Map(), noAnchor = !(window.CSS && CSS.supports && CSS.supports('overflow-anchor', 'auto'));
+function hold() {
+  const els = [$('status'), $('bigl'), $('cmp'), $('adv'), $('suggest'), $('tapeHint'), ...document.querySelectorAll('button.st')], h = els.map(el => el.offsetHeight);
+  els.forEach((el, i) => { if (h[i] > (held.get(el) || 0)) { held.set(el, h[i]); el.style.minHeight = h[i] + 'px'; } });
+}
+function unhold() { held.forEach((h, el) => { el.style.minHeight = ''; }); held.clear(); }
+function steady(update) {
+  const seen = el => { const b = el.getBoundingClientRect(); return b.height > 0 && b.top >= 0 && b.top < innerHeight; };
+  const a = noAnchor && scrollY > 0 ? [...document.querySelectorAll('.card h2,.stats,.adv,.scr h2,.fig,.thr,#thS,.row,summary')].find(seen) : null, y = a && a.getBoundingClientRect().top;
+  update(); hold();
+  const d = a ? a.getBoundingClientRect().top - y : 0;
+  if (Math.abs(d) >= 1) scrollBy(0, d);
+}
+let adjT = -1e9; // time of the last threshold / sensitivity change: the readout rests while a control is being moved
+const adjusting = () => scopeDrag || performance.now() - adjT < 800;
 const Pnow = () => eng && (eng.Pfit || eng.Pac);
 const ppmK = () => 1 + (Number(S.ppm) || 0) * 1e-6;
 const tol = () => Number(S.type === 'balance' ? S.tolB : S.tolP) || 30;
@@ -1195,6 +1219,7 @@ function newEngine(fs, isFile) {
 
 /* ---------- language ---------- */
 function applyLang() {
+  unhold(); snrAt = 0;
   document.documentElement.lang = S.lang;
   document.title = t('docTitle');
   document.querySelectorAll('[data-i]').forEach(el => { el.textContent = t(el.dataset.i); });
@@ -1246,6 +1271,7 @@ function renderTgtTop() {
   let o = `<option value="">${esc(t('tgtNotSet'))}</option>` + pres.map(v => `<option value="${v}"${v === cur ? ' selected' : ''}>${nf(v)} ${t('uBph')}</option>`).join('');
   if (cur && !pres.includes(cur)) o += `<option value="${cur}" selected>${esc(t('tgtCustom', { v: nf(cur, cur % 1 ? 1 : 0) }))}</option>`;
   o += `<option value="other">${esc(t('tgtOther'))}</option>`;
+  $('tgtSug').className = cur ? '' : 'rsv';
   $('tgtSel').innerHTML = o; if (!cur) $('tgtSel').value = '';
   $('tgtSug').innerHTML = !cur && lastSug ? `<button class="sugb" data-v="${lastSug.v}">${esc(t('sugShort', { v: nf(lastSug.v) }))}</button>` : '';
 }
@@ -1265,11 +1291,11 @@ function ready(r) { return r && r.beats >= 16 && r.span >= Math.min(mode === 'fi
 function refresh() {
   const r = last, bigv = $('bigv'), bigu = $('bigu'), bigl = $('bigl');
   ['sBph', 'sPer', 'sBe', 'sJit', 'sSeg', 'sCnt'].forEach(k => $(k).textContent = '—');
+  const cm = $('cmp'); cm.hidden = !(before && !paused && mode === 'live'); cm.textContent = '\u00a0';
   $('sBe').className = 'v num'; bigl.className = 'mut'; $('lpm').textContent = '';
   const tp = gaugePos(tol()) - 50;
   $('tz').style.left = (50 - tp) + '%'; $('tz').style.width = (2 * tp) + '%';
   if (!eng || !r) {
-    $('cmp').hidden = true;
     bigv.textContent = '—'; bigu.textContent = ''; $('gm').style.left = '50%';
     bigl.textContent = !eng ? t('waiting') : Pnow() ? t('rhythmFound') : (mode === 'live' ? t('searching') : t('noBeats'));
     advice(null); suggest(null); return;
@@ -1300,10 +1326,7 @@ function refresh() {
     $('gm').style.left = gaugePos(c.dev) + '%';
   }
   if (paused) { bigl.textContent = t('pausedL'); bigl.className = 'warn'; }
-  const cm = $('cmp');
-  cm.hidden = true;
-  if (before && !paused && ok && mode === 'live') {
-    cm.hidden = false;
+  if (!cm.hidden && ok) {
     if (c.dev != null && before.dev != null) cm.textContent = t('cmp', { a: fmtDev(before.dev), b: fmtDev(c.dev), d: fmtDev(c.dev - before.dev) });
     else cm.textContent = t('cmpBph', { a: nf(before.bph, 1), b: nf(c.bph, 1), d: fmtDev((c.bph / before.bph - 1) * 86400) });
   }
@@ -1311,7 +1334,10 @@ function refresh() {
   suggest(c);
 }
 
+let calm = false, advAt = 0; // running updates rewrite the advice every 3 s at most, so it can be read; user actions do it at once
 function advice(r, c, ok) {
+  if (calm && performance.now() - advAt < 3000) return;
+  advAt = performance.now();
   const el = $('adv'); let cls = ''; const h = [];
   const pen = S.type === 'pendulum';
   if (paused) h.push(t('advPaused'));
@@ -1424,10 +1450,12 @@ function drawScope() {
   snrShow(eng.peakAvg > 0 && age < 3 * (P || 1) + 1 ? 20 * Math.log10(eng.peakAvg / eng.floor) : 0);
   thrShow();
 }
-let thvTxt = '';
+let thvTxt = '', thvAt = 0, snrAt = 0;
 function thrShow() {
-  const db = d => (d < 0 ? '−' : '') + nf(Math.abs(d), 1);
-  const v = S.thrMode === 'manual' ? t('thrManV', { v: db(S.thrDb) }) : eng && eng.thr > 0 ? t('thrAutoV', { v: db(20 * Math.log10(eng.thr)) }) : '';
+  const man = S.thrMode === 'manual', at = performance.now(), db = d => (d < 0 ? '−' : '') + nf(Math.abs(d), man ? 1 : 0);
+  if (!man && thvTxt && at - thvAt < 1000) return;
+  thvAt = at;
+  const v = man ? t('thrManV', { v: db(S.thrDb) }) : eng && eng.thr > 0 ? t('thrAutoV', { v: db(20 * Math.log10(eng.thr)) }) : '';
   if (v !== thvTxt) { thvTxt = v; $('thV').textContent = v; }
 }
 function thrUI() {
@@ -1446,9 +1474,11 @@ function setThrMode(m) {
   if (m === 'manual' && S.thrMode !== 'manual' && eng && eng.thr > 0) S.thrDb = Math.max(-100, Math.min(-10, Math.round(40 * Math.log10(eng.thr)) / 2));
   S.thrMode = m; saveS(); applyThr();
 }
-function setThrDb(db) { S.thrDb = Math.max(-100, Math.min(-10, Math.round(db * 2) / 2)); saveS(); applyThr(); }
+function setThrDb(db) { adjT = performance.now(); S.thrDb = Math.max(-100, Math.min(-10, Math.round(db * 2) / 2)); saveS(); applyThr(); }
 function snrShow(snr) {
   $('snrb').style.width = Math.max(0, Math.min(100, snr / 40 * 100)) + '%';
+  if (mode === 'live' && performance.now() - snrAt < 1000) return;
+  snrAt = performance.now();
   $('snrv').textContent = snr > 0 ? `${nf(snr, 0)} dB — ${t(snr >= 24 ? 'snr4' : snr >= 14 ? 'snr3' : snr >= 8 ? 'snr2' : 'snr1')}` : t('snrNone');
 }
 const probe = document.createElement('span'); probe.hidden = true; document.body.appendChild(probe);
@@ -1517,6 +1547,7 @@ function drawTape() {
 /* ---------- loop ---------- */
 function analyzeNow(force) {
   if (!eng) return;
+  if (mode === 'live' && !force && adjusting()) return;
   if (paused) { refresh(); return; }
   last = eng.analyze(mode === 'file' ? 0 : S.win);
   const tw = Number(S.tapeWin), now = performance.now(), every = tw <= 60 ? 0 : tw <= 600 ? 1500 : tw <= 1800 ? 3000 : 6000;
@@ -1524,7 +1555,7 @@ function analyzeNow(force) {
   else if (force || !lastTape || now - lastTapeAt >= every) { lastTape = tw === S.win ? last : eng.analyze(tw); lastTapeAt = now; }
   const r60 = mode === 'file' ? last : tw === 60 ? lastTape : eng.analyze(60);
   lastSeg = r60 ? TG.segments(r60, 10) : [];
-  refresh(); drawTape();
+  calm = mode === 'live' && !force; steady(() => { refresh(); drawTape(); }); calm = false;
 }
 let lastDraw = 0;
 function frame(ts) { if (ts - lastDraw > 33) { lastDraw = ts; drawScope(); } raf = mode === 'live' ? requestAnimationFrame(frame) : 0; }
@@ -1533,7 +1564,7 @@ function frame(ts) { if (ts - lastDraw > 33) { lastDraw = ts; drawScope(); } raf
 const isLocal = () => !/^https:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 async function startLive() {
   clearTimeout(rpTimer); fileRun++; fileData = null; // a pending re-analysis of a recording must not take over live mode
-  $('mic').hidden = true;
+  $('mic').hidden = true; unhold();
   if (isLocal()) { micFail('micLocal'); return; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.isSecureContext) { micFail('micNoApi'); return; }
   status('stReq');
@@ -1654,7 +1685,7 @@ function micFail(key, p) {
 /* ---------- file ---------- */
 async function openFile(f) {
   if (!f) return;
-  stopLive();
+  stopLive(); unhold();
   status('stReading');
   let audio;
   try {
@@ -1787,7 +1818,7 @@ $('gApply').onclick = () => { const v = gearCalc(); if (v) setTarget(Math.round(
 ['oH', 'oM', 'oS', 'oD'].forEach(id => $(id).addEventListener('input', obsCalc));
 $('oApply').onclick = () => { const v = obsCalc(); if (v) setTarget(Math.round(v * 10) / 10); };
 $('win').onchange = e => { S.win = Number(e.target.value); saveS(); analyzeNow(); };
-$('sens').oninput = e => { S.sens = Number(e.target.value); saveS(); if (eng) eng.setOptions({ sens: S.sens }); reprocess(); };
+$('sens').oninput = e => { adjT = performance.now(); S.sens = Number(e.target.value); saveS(); if (eng) eng.setOptions({ sens: S.sens }); reprocess(); };
 $('hp').onchange = e => { S.hp = Number(e.target.value); saveS(); if (eng) eng.setOptions({ hp: S.hp || (S.type === 'balance' ? 1000 : 400) }); reprocess(); };
 ['tolB', 'tolP', 'pitch', 'ppm'].forEach(id => { $(id).onchange = e => { S[id] = Number(e.target.value) || (id === 'pitch' ? null : 0); saveS(); analyzeNow(); refresh(); }; });
 $('cal').onclick = () => {
@@ -1825,7 +1856,8 @@ $('jLoad').onclick = () => {
   try { const d = JSON.parse($('jx').value); if (!d || !Array.isArray(d.clocks)) throw 0; J = d; saveJ(); renderJ(); $('jMsg').textContent = t('loaded'); }
   catch (e) { $('jMsg').textContent = t('loadBad'); }
 };
-const ro = new ResizeObserver(() => { drawScope(); drawTape(); }); ro.observe($('tape')); ro.observe($('scope'));
+let roW = 0;
+const ro = new ResizeObserver(() => { const w = $('tape').clientWidth; if (w !== roW) { roW = w; unhold(); } drawScope(); drawTape(); }); ro.observe($('tape')); ro.observe($('scope'));
 document.addEventListener('visibilitychange', () => { if (document.hidden || mode !== 'live' || !ctx) return; if (ctx.state !== 'running') ctx.resume().catch(() => {}); gapEnd(); });
 document.addEventListener('visibilitychange', async () => { if (!document.hidden && mode === 'live' && navigator.wakeLock) { try { lock = await navigator.wakeLock.request('screen'); } catch (e) {} } });
 
