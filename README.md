@@ -50,6 +50,7 @@ Alla funktioner från [AndriJU/timegrapher](https://github.com/AndriJU/timegraph
 - Mätningen börjar om när tröskeln, känsligheten eller filtret ändras, så att gamla och nya slag inte blandas.
 - **Testa telefonen med en kvartsklocka** i inställningarna visar telefonens eget fel och kan räkna bort det i alla mätningar.
 - Antalet rättade ljudglapp visas under mätvärdena.
+- Slagtal för moraklockor och golvur, och hjälp att läsa av siffrorna på tyska urverk, till exempel från Berger & Würker.
 
 **Lugnare och enklare på telefonen**
 
@@ -75,6 +76,13 @@ Alla funktioner från [AndriJU/timegrapher](https://github.com/AndriJU/timegraph
 - De flesta klocktermerna är kontrollerade i Svenska Akademiens ordbok (SAOB).
 
 Ändringarna är testade i Chrome med iPhone-mått och simulerade ljudfel, men ännu inte på en riktig iPhone.
+
+## Källor till slagtalen
+
+- Moraklockor och golvur, sekundpendel på cirka 99 cm: [Mora Clocks](https://www.moraclock.com/blogs/news/mora-clock-parts-what-they-are-and-when-to-replace-them)
+- Siffrorna på tyska urverk, Mauthe 34 / 116 och 42 / 105: [Antique & Vintage Clock](https://antiquevintageclock.com/2019/03/17/how-to-interpret-the-numbers-on-an-antique-german-clock-movement/) och [renovering av en Mauthe](https://antiquevintageclock.com/2018/11/27/turn-of-the-century-mauthe-fms-wall-clock-restoration-the-movement/)
+- Kienzle 42 / 104 och Hermle (FHS) 34 cm / 114,075: trådar på NAWCC, för [Kienzle](https://mb.nawcc.org/threads/refine-identification-of-kienzle-wall-clock.165145/) och [Hermle](https://mb.nawcc.org/threads/fhs-germany-151-030-34cm-114-075.159234/)
+- Westerstrands urverk och pendellängder: [Töreboda Ur](https://torebodaur.se/)
 
 ## Bra att veta
 

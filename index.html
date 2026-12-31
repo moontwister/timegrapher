@@ -254,6 +254,18 @@ textarea{width:100%;min-height:110px;font:16px/1.4 ui-monospace,Menlo,monospace;
     </div>
     <div class="chips" id="presets"></div>
     <div id="suggest" class="small" style="margin-top:10px"></div>
+    <details id="refD">
+      <summary data-i="refSum">Swedish and German clocks</summary>
+      <p class="small" style="margin:6px 0 0" data-ih="refMora"></p>
+      <div class="chips" id="refA"></div>
+      <p class="small" style="margin:14px 0 0" data-ih="refWest"></p>
+      <p class="small" style="margin:14px 0 0" data-ih="refBW"></p>
+      <div class="row"><label><span data-i="bpmL">Beats per minute, from the movement</span><input id="bpm" type="number" inputmode="decimal" step="any" data-ip="bpmPh"></label></div>
+      <div class="res num" id="bpmRes"></div>
+      <button id="bpmApply" class="pri" style="margin-top:8px" data-i="setTarget" hidden>Set as target</button>
+      <p class="small mut" style="margin:14px 0 0" data-i="refEx"></p>
+      <div class="chips" id="refB"></div>
+    </details>
     <details>
       <summary data-i="gearSum">Calculate from gear teeth</summary>
       <p class="small mut" style="margin:6px 0 0" data-i="gearHint"></p>
@@ -789,6 +801,15 @@ const D = {
   tgtPh: [`e.g. 18000`, `напр. 18000`, `ex. 18000`],
   reset: [`Reset`, `Сбросить`, `Resetează`],
   pre3600: [`seconds pendulum, ≈994 mm`, `секундный, ≈994 мм`, `pendul de secundă, ≈994 mm`],
+  refSum: [`Swedish and German clocks`, `Шведские и немецкие часы`, `Ceasuri suedeze și germane`],
+  refMora: [`<b>Mora clocks and other longcase clocks</b> usually have a seconds pendulum, about 99 cm long. Old handmade movements can differ: count the teeth if the figure doesn't fit.`, `<b>Мурские (Mora) и другие напольные часы</b> обычно имеют секундный маятник длиной около 99 см. Старые механизмы ручной работы могут отличаться: если число не подходит, посчитайте зубья.`, `<b>Ceasurile Mora și alte ceasuri de podea</b> au de obicei un pendul de secundă, lung de circa 99 cm. Mecanismele vechi, făcute manual, pot diferi: numărați dinții dacă cifra nu se potrivește.`],
+  refWest: [`<b>Westerstrand (Töreboda):</b> the movements are named after the pendulum length in mm, such as P135, P155, P172, P231 and P840. The rate isn't published. Calculate it from the daily drift or the gear teeth below.`, `<b>Westerstrand (Тёребуда):</b> механизмы названы по длине маятника в мм, например P135, P155, P172, P231 и P840. Частота не публикуется. Рассчитайте её ниже по суточному уходу или по зубьям колёс.`, `<b>Westerstrand (Töreboda):</b> mecanismele sunt denumite după lungimea pendulului în mm, de exemplu P135, P155, P172, P231 și P840. Frecvența nu este publicată. Calculați-o mai jos din abaterea zilnică sau din dinții roților.`],
+  refBW: [`<b>Berger & Würker (B&W, Leipzig)</b> and many other German makers: the rate depends on the movement, not on the name on the clock. B&W often used movements from other factories. Look for two numbers on the back of the movement, such as <b>42</b> and <b>105</b>: the pendulum length in cm and the beats per minute. Enter the beats per minute here.`, `<b>Berger & Würker (B&W, Лейпциг)</b> и многие другие немецкие марки: частота зависит от механизма, а не от имени на часах. B&W часто использовала механизмы других фабрик. Найдите на задней стороне механизма два числа, например <b>42</b> и <b>105</b>: длина маятника в см и число ударов в минуту. Введите здесь удары в минуту.`, `<b>Berger & Würker (B&W, Leipzig)</b> și multe alte mărci germane: frecvența depinde de mecanism, nu de numele de pe ceas. B&W folosea adesea mecanisme de la alte fabrici. Căutați două numere pe spatele mecanismului, de exemplu <b>42</b> și <b>105</b>: lungimea pendulului în cm și bătăile pe minut. Introduceți aici bătăile pe minut.`],
+  bpmL: [`Beats per minute, from the movement`, `Ударов в минуту, с механизма`, `Bătăi pe minut, de pe mecanism`], bpmPh: [`e.g. 105`, `напр. 105`, `ex. 105`],
+  bpmRes: [`= {v} beats/h`, `= {v} уд/ч`, `= {v} bătăi/h`],
+  bpmLow: [`The lower number is usually the pendulum length in cm. Enter the higher one.`, `Меньшее число — обычно длина маятника в см. Введите большее.`, `Numărul mai mic este de obicei lungimea pendulului în cm. Introduceți-l pe cel mai mare.`],
+  bpmHigh: [`That is too high for beats per minute. It is probably a serial number.`, `Это слишком много для ударов в минуту. Вероятно, это серийный номер.`, `Este prea mult pentru bătăi pe minut. Probabil este un număr de serie.`],
+  refEx: [`Examples from other German movements (pendulum length / beats per minute). Use one only if the numbers match yours:`, `Примеры с других немецких механизмов (длина маятника / удары в минуту). Используйте, только если числа совпадают с вашими:`, `Exemple de pe alte mecanisme germane (lungimea pendulului / bătăi pe minut). Folosiți unul numai dacă numerele coincid cu ale dvs.:`],
   gearSum: [`Calculate from gear teeth`, `Рассчитать по зубьям колёс`, `Calculează după dinții roților`],
   gearHint: [`The center wheel turns once per hour. Enter the tooth counts of the wheels and of the pinions (the small gears on the next wheel's arbor).`, `Центральное колесо делает 1 оборот в час. Укажите число зубьев колёс и трибов (шестерёнок‑«трибов» на оси следующего колеса).`, `Roata centrală face o rotație pe oră. Introduceți numărul de dinți ai roților și ai pinioanelor (roțile mici de pe axul roții următoare).`],
   gWheel: [`Wheel, teeth`, `Колесо, зубьев`, `Roată, dinți`], gPinion: [`Pinion, leaves`, `Триб, зубьев`, `Pinion, dinți`],
@@ -1036,7 +1057,7 @@ const SV = {
   turns: ` ≈ {n} varv på muttern`,
   advPenLen: `Beräknad pendellängd ≈ {L} mm. Det är en uppskattning – vänta in en ny mätning efter justeringen.`,
   advOnePar: `Bara vartannat slag hörs (svagt ”tack”). Gången mäts rätt, men inte hur jämnt tick och tack är. Prova att hålla telefonen på ett annat ställe.`,
-  advPenBeat: `<b>Klockan går i otakt:</b> tick och tack skiljer sig {p} %. Böj pendelgaffeln (armen som driver pendeln) lite grann eller luta klockan en aning, och kontrollera att siffran sjunker.`,
+  advPenBeat: `<b>Klockan går i otakt:</b> tick och tack skiljer sig {p} %. Böj pendelföraren (armen som driver pendeln) lite grann eller luta klockan en aning, och kontrollera att siffran sjunker.`,
   advBalBeat: `<b>Tick och tack är ojämna</b> ({p} %). Du kan vrida spiralrullen (spiralfjäderns inre fäste) en aning eller flytta spiralstolpen (det yttre fästet). Kontrollera att siffran sjunker.`,
   advBeatOk: `Tick‑tack: {p} % – godtagbart.`,
   advBeatOkPen: `Tick‑tack: {p} % – godtagbart, men en pendelklocka bör helst gå mer exakt i takt.`,
@@ -1065,6 +1086,15 @@ const SV = {
   tgtPh: `t.ex. 18000`,
   reset: `Rensa`,
   pre3600: `sekundpendel, ≈994 mm`,
+  refSum: `Svenska och tyska klockor`,
+  refMora: `<b>Moraklockor och andra golvur</b> har oftast en sekundpendel som är ungefär 99 cm lång. Gamla handgjorda verk kan avvika: räkna kuggarna om siffran inte stämmer.`,
+  refWest: `<b>Westerstrand (Töreboda):</b> verken heter efter pendellängden i mm, till exempel P135, P155, P172, P231 och P840. Slagtalet anges inte. Räkna ut det nedan, från avvikelsen per dygn eller från antalet kuggar.`,
+  refBW: `<b>Berger & Würker (B&W, Leipzig)</b> och många andra tyska märken: slagtalet beror på urverket, inte på namnet på klockan. B&W använde ofta verk från andra fabriker. Leta efter två siffror på urverkets baksida, till exempel <b>42</b> och <b>105</b>: pendellängden i cm och antalet slag per minut. Skriv in slag per minut här.`,
+  bpmL: `Slag per minut, från urverket`, bpmPh: `t.ex. 105`,
+  bpmRes: `= {v} slag/h`,
+  bpmLow: `Den lägre siffran är oftast pendellängden i cm. Skriv in den högre.`,
+  bpmHigh: `Det är för högt för att vara slag per minut. Det är troligen ett serienummer.`,
+  refEx: `Exempel från andra tyska urverk (pendellängd / slag per minut). Använd ett bara om siffrorna stämmer med dina:`,
   gearSum: `Räkna ut från antalet kuggar`,
   gearHint: `Centrumhjulet går ett varv i timmen. Ange antalet kuggar på hjulen och på dreven (de små kugghjulen på nästa hjuls axel).`,
   gWheel: `Hjul, kuggar`, gPinion: `Drev, kuggar`,
@@ -1183,7 +1213,7 @@ const SVX = {
     t: `Tick‑tack (taktfel)`,
     w: `Hur olika tick och tack är. I en klocka som går ”i takt” är tiden tick → tack lika lång som tack → tick. Kallas ”beat error” på engelska.`,
     h: `De båda mellanrummen mäts var för sig. Taktfelet = halva skillnaden mellan dem, i millisekunder och i procent av tiden mellan slagen. På remsan är det avståndet mellan det blå och det guldfärgade bandet.`,
-    n: `Under 1 % – i takt (utmärkt). 1–3 % – godtagbart. Över 3 % – värt att rätta till: på en klocka med balanshjul vrider du spiralrullen (spiralfjäderns inre fäste) eller flyttar spiralstolpen (det yttre fästet); på en pendelklocka böjer du pendelgaffeln lite grann. Det ändrar inte avvikelsen per dygn, men en sådan klocka stannar lättare.`,
+    n: `Under 1 % – i takt (utmärkt). 1–3 % – godtagbart. Över 3 % – värt att rätta till: på en klocka med balanshjul vrider du spiralrullen (spiralfjäderns inre fäste) eller flyttar spiralstolpen (det yttre fästet); på en pendelklocka böjer du pendelföraren lite grann. Det ändrar inte avvikelsen per dygn, men en sådan klocka stannar lättare.`,
   },
   jit: {
     t: `Spridning mellan slag`,
@@ -1257,6 +1287,8 @@ const PRE = {
   balance: [[14400, ''], [15000, ''], [16200, ''], [18000, ''], [19800, ''], [21600, '']],
   pendulum: [[3600, 'pre3600'], [4800, 559], [5400, 442], [7200, 248]],
 };
+// Documented rates, offered in the reference list only. They are too close to each other to be suggested from a measurement.
+const REF = { refA: [[3600, 'pre3600']], refB: [[6240, 'Kienzle 42 / 104'], [6300, 'Mauthe 42 / 105'], [6844.5, 'Hermle 34 / 114,075'], [6960, 'Mauthe 34 / 116']] };
 const WSRC = "class Cap extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(2048);this.n=0;this.z=null}process(i){const c=i[0]&&i[0][0]||this.z;if(c){this.z=this.z||new Float32Array(c.length);for(let k=0;k<c.length;k++){this.b[this.n++]=c[k];if(this.n===2048){this.port.postMessage(this.b);this.b=new Float32Array(2048);this.n=0}}}return true}}registerProcessor('cap',Cap)";
 
 let eng = null, mode = 'idle', ctx = null, stream = null, node = null, lock = null, timer = null, raf = 0, reader = null, pipe = '';
@@ -1328,7 +1360,7 @@ function applyLang() {
   if (micKey) $('micwhy').textContent = t(micKey, micPar) + (micKey !== 'micClaude' && window.self !== window.top ? ' ' + t('micClaude') : '');
   $('calMsg').textContent = t('calHint'); $('cal').textContent = t(ptest ? 'calStop' : 'cal'); if (calSay) calText(...calSay); winUI();
   if ($('micSel').options.length) $('micSel').options[0].textContent = t('micAuto');
-  renderPresets(); renderJ(); gearCalc(); refresh(); drawScope(); drawTape();
+  renderPresets(); renderJ(); gearCalc(); bpmCalc(); refresh(); drawScope(); drawTape();
   $('oRes').textContent = ''; $('recMsg').textContent = ''; $('jMsg').textContent = '';
 }
 
@@ -1356,6 +1388,7 @@ function renderPresets() {
     const lab = typeof l === 'number' ? `≈${l} ${t('uMm')}` : l ? t(l) : '';
     return `<button data-v="${v}" class="${Number(S.target) === v ? 'sel' : ''}">${nf(v)}${lab ? ' <span class="mut small">' + lab + '</span>' : ''}</button>`;
   }).join('');
+  for (const id in REF) $(id).innerHTML = REF[id].map(([v, l]) => `<button data-v="${v}" class="${Number(S.target) === v && S.type === 'pendulum' ? 'sel' : ''}">${nf(v, v % 1 ? 1 : 0)} <span class="mut small">${esc(D[l] ? t(l) : l)}</span></button>`).join('');
   $('tgt').value = S.target || '';
   renderTgtTop();
 }
@@ -1872,6 +1905,14 @@ async function processFile() {
 function reprocess() { if (mode !== 'file' || !fileData) return; clearTimeout(rpTimer); rpTimer = setTimeout(processFile, 350); }
 
 /* ---------- gear & observed ---------- */
+// German movements often carry two numbers on the back plate: pendulum length in cm and beats per minute, such as 42 and 105
+function bpmCalc() {
+  const v = Number($('bpm').value), ok = v >= 60 && v <= 400;
+  $('bpmApply').hidden = !ok;
+  $('bpmRes').textContent = ok ? t('bpmRes', { v: nf(v * 60, (v * 60) % 1 ? 1 : 0) }) : v > 0 ? t(v < 60 ? 'bpmLow' : 'bpmHigh') : '';
+  return ok ? Math.round(v * 600) / 10 : null;
+}
+const setPendulum = v => { if (S.type !== 'pendulum') setType('pendulum'); setTarget(v); };
 function gearCalc() {
   const v = id => Number($(id).value) || 0, d = id => v(id) || NaN, has4 = $('has4').checked;
   const rev = has4 ? v('gC') / d('p3') * v('g3') / d('p4') * v('g4') / d('pE') : v('gC') / d('p3') * v('g3') / d('pE');
@@ -1971,6 +2012,9 @@ $('suggest').onclick = e => { const b = e.target.closest('button'); if (b) setTa
 $('tgt').onchange = e => setTarget(e.target.value);
 $('tgtClr').onclick = () => setTarget(null);
 ['gC', 'g3', 'p3', 'g4', 'p4', 'gE', 'pE', 'has4'].forEach(id => $(id).addEventListener('input', gearCalc));
+$('refD').addEventListener('click', e => { const b = e.target.closest('.chips button'); if (b) setPendulum(b.dataset.v); });
+$('bpm').addEventListener('input', bpmCalc);
+$('bpmApply').onclick = () => { const v = bpmCalc(); if (v) setPendulum(v); };
 $('gApply').onclick = () => { const v = gearCalc(); if (v) setTarget(Math.round(v * 100) / 100); };
 ['oH', 'oM', 'oS', 'oD'].forEach(id => $(id).addEventListener('input', obsCalc));
 $('oApply').onclick = () => { const v = obsCalc(); if (v) setTarget(Math.round(v * 10) / 10); };
