@@ -1285,8 +1285,10 @@ const saveJ = () => store.set('journal', J);
 
 const PRE = {
   balance: [[14400, ''], [15000, ''], [16200, ''], [18000, ''], [19800, ''], [21600, '']],
-  pendulum: [[3600, 'pre3600'], [4800, 559], [5400, 442], [7200, 248]],
+  pendulum: [[3600, 'pre3600'], [4800, 559], [5400, 442], [6300, 324], [7200, 248]],
 };
+// how close a measured rate must be before a preset is suggested; 6300 has neighbours (6240), so it must be a clear match
+const SUG = { 6300: 0.003 }, SUG_ALL = 0.015;
 // Documented rates, offered in the reference list only. They are too close to each other to be suggested from a measurement.
 const REF = { refA: [[3600, 'pre3600']], refB: [[6240, 'Kienzle 42 / 104'], [6300, 'Mauthe 42 / 105'], [6844.5, 'Hermle 34 / 114,075'], [6960, 'Mauthe 34 / 116']] };
 const WSRC = "class Cap extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(2048);this.n=0;this.z=null}process(i){const c=i[0]&&i[0][0]||this.z;if(c){this.z=this.z||new Float32Array(c.length);for(let k=0;k<c.length;k++){this.b[this.n++]=c[k];if(this.n===2048){this.port.postMessage(this.b);this.b=new Float32Array(2048);this.n=0}}}return true}}registerProcessor('cap',Cap)";
@@ -1498,8 +1500,8 @@ function suggest(c) {
   const el = $('suggest');
   if (S.target || !c) { el.textContent = ''; if (lastSug && !c) { lastSug = null; renderTgtTop(); } return; }
   let best = null;
-  for (const [v] of PRE[S.type]) { const d = (c.bph - v) / v; if (!best || Math.abs(d) < Math.abs(best.d)) best = { v, d }; }
-  const nsug = best && Math.abs(best.d) < 0.015 ? best : null;
+  for (const [v] of PRE[S.type]) { const d = (c.bph - v) / v; if (Math.abs(d) < (SUG[v] || SUG_ALL) && (!best || Math.abs(d) < Math.abs(best.d))) best = { v, d }; }
+  const nsug = best;
   if ((nsug && nsug.v) !== (lastSug && lastSug.v)) { lastSug = nsug; renderTgtTop(); }
   if (nsug) el.innerHTML = `${t('sugLike', { v: nf(best.v), d: (best.d < 0 ? '−' : '+') + nf(Math.abs(best.d) * 100, 2) })} <button data-v="${best.v}" class="pri" style="min-height:38px;margin-left:6px">${t('setTarget')}</button> <span class="mut">${t('sugCheck')}</span>`;
   else el.innerHTML = `<span class="mut">${t('sugNone')}</span>`;
