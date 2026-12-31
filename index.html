@@ -2,7 +2,14 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f45a6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14244d" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="Timegrapher">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>Timegrapher för klockor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700&display=swap">
@@ -16,16 +23,20 @@
 --bg:light-dark(#ffffff,#0f1216);--ink:light-dark(#15171b,#e8ebf0);--mut:light-dark(#5a626d,#9aa3ae);
 --line:light-dark(#e2e5ea,#262c35);--panel:light-dark(#f3f5f8,#161b22);--steel:light-dark(#1f45a6,#86a8ff);
 --steelbg:light-dark(#1f45a6,#14244d);--brass:light-dark(#9b7419,#dcb85e);--red:light-dark(#c42f29,#ff7f74);--scr:#0b1730}
+@supports not (color:light-dark(#fff,#000)){
+:root{--bg:#ffffff;--ink:#15171b;--mut:#5a626d;--line:#e2e5ea;--panel:#f3f5f8;--steel:#1f45a6;--steelbg:#1f45a6;--brass:#9b7419;--red:#c42f29}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1216;--ink:#e8ebf0;--mut:#9aa3ae;--line:#262c35;--panel:#161b22;--steel:#86a8ff;--steelbg:#14244d;--brass:#dcb85e;--red:#ff7f74}}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 h1,h2,h3{line-height:1.1;text-wrap:balance;margin:0}h2{font-size:22px;font-weight:700}
 .num{font-variant-numeric:tabular-nums}.mut{color:var(--mut)}.small{font-size:14px}
 button,select,input{font:inherit;font-size:16px;color:inherit}
-button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--steel);outline-offset:2px}
 input,select{min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
-.wrap{max-width:1120px;margin:0 auto;padding:0 max(4vw,14px)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 max(4vw,14px,env(safe-area-inset-right)) 0 max(4vw,14px,env(safe-area-inset-left))}
 .card{background:var(--panel);border-radius:16px;padding:18px;container-type:inline-size}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -35,7 +46,7 @@ input,select{min-height:44px;padding:6px 10px;border-radius:10px;border:1px soli
 <body>
 
 <style>
-.top{background:var(--steelbg);color:#fff;padding:18px 0 18px}
+.top{background:var(--steelbg);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 0 18px}
 .thead{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px}
 .top h1{font-size:clamp(30px,6vw,44px);font-weight:700;letter-spacing:-.01em}
 .top p{margin:6px 0 0;color:#dbe4ff;font-size:16px}
@@ -49,6 +60,15 @@ input,select{min-height:44px;padding:6px 10px;border-radius:10px;border:1px soli
 .filebtn{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.55)}
 .filebtn.on{background:#ffd27a;color:#2a1d00;border-color:transparent;font-weight:700}
 #status{margin:12px 0 0;font-size:15px;color:#dbe4ff;min-height:1.5em}
+.act{display:contents}
+@media (max-width:430px){.top h1{font-size:24px;line-height:44px}}
+/* phones: while listening, Stop / Pause / Reset stay within thumb reach at the bottom */
+@media (max-width:600px),(max-height:500px){
+body.live{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+body.live .act{display:flex;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--steelbg);border-top:1px solid rgba(255,255,255,.25);padding:10px max(14px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+body.live .act button{flex:1 1 0;padding:0 6px;font-size:16px;white-space:nowrap}
+body.live #sub,body.live #openf{display:none}}
+@media (max-width:340px){body.live .act button{font-size:13px;padding:0 2px}}
 </style>
 <header class="top"><div class="wrap">
   <div class="thead">
@@ -57,14 +77,16 @@ input,select{min-height:44px;padding:6px 10px;border-radius:10px;border:1px soli
       <button data-lang="en" aria-label="English" aria-pressed="false">EN</button><button data-lang="ru" aria-label="Русский" aria-pressed="false">RU</button><button data-lang="ro" aria-label="Română" aria-pressed="false">RO</button><button data-lang="sv" aria-label="Svenska" aria-pressed="true">SV</button>
     </div>
   </div>
-  <p data-i="sub">Check and adjust the rate of mechanical clocks — balance-wheel and pendulum</p>
+  <p id="sub" data-i="sub">Check and adjust the rate of mechanical clocks — balance-wheel and pendulum</p>
   <div class="ctl">
     <div class="seg" role="group" data-ia="typeGroup" aria-label="Clock type">
       <button id="tBal" aria-pressed="true" data-i="bal">Balance wheel</button><button id="tPen" aria-pressed="false" data-i="pen">Pendulum</button>
     </div>
+    <div class="act">
     <button id="go" class="go">Listen</button>
     <button id="pz" class="filebtn" hidden data-ia="pauseAria" aria-label="Pause while adjusting the clock">⏸ Pause</button>
     <button id="rst" class="filebtn" hidden data-ia="rstAria" aria-label="Reset the measurement">↺ <span data-i="rst">Reset</span></button>
+    </div>
     <button id="openf" class="filebtn" data-i="openRec">Open recording</button>
     <input id="file" type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.aac,.3gp,.amr" hidden>
   </div>
@@ -210,7 +232,7 @@ summary{cursor:pointer;font-weight:500;min-height:36px;display:flex;align-items:
 table{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}
 th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 td.r,th.r{text-align:right;white-space:nowrap}
-textarea{width:100%;min-height:110px;font:14px/1.4 ui-monospace,Menlo,monospace;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{width:100%;min-height:110px;font:16px/1.4 ui-monospace,Menlo,monospace;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .help ol{padding-left:1.3em;margin:10px 0}.help li{margin-bottom:6px}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut)}.stack td:empty{display:none}}
 </style>
@@ -271,6 +293,7 @@ textarea{width:100%;min-height:110px;font:14px/1.4 ui-monospace,Menlo,monospace;
     <div id="recMsg" class="small" style="margin-top:8px"></div>
     <table class="stack"><thead><tr><th data-i="thDate">Date</th><th class="r" data-i="thBph">Beats/h</th><th class="r" data-i="thDev">Rate, s/day</th><th class="r" data-i="thBe">Tick‑tock</th><th data-i="thNote">Note</th><th></th></tr></thead><tbody id="jb"></tbody></table>
     <p id="jEmpty" class="small mut" data-i="jEmpty"></p>
+    <p id="iosHome" class="small" data-ih="iosHome" hidden></p>
     <details>
       <summary data-i="bkSum">Log backup</summary>
       <p class="small mut" style="margin:6px 0 8px" data-i="bkHint"></p>
@@ -292,7 +315,7 @@ textarea{width:100%;min-height:110px;font:14px/1.4 ui-monospace,Menlo,monospace;
       <label><span data-i="pitchL">Pendulum nut thread pitch, mm</span><input id="pitch" type="number" inputmode="decimal" step="0.05" data-ip="pitchPh"></label>
     </div>
     <div class="row">
-      <label><span data-i="ppmL">Phone clock correction, ppm</span><input id="ppm" type="number" inputmode="decimal" step="0.1"></label>
+      <label><span data-i="ppmL">Phone clock correction, ppm</span><input id="ppm" type="number" step="0.1"></label>
       <button id="cal" data-i="cal">Calibrate with a quartz clock</button>
     </div>
     <p class="small mut" style="margin:8px 0 0" id="calMsg"></p>
@@ -301,6 +324,7 @@ textarea{width:100%;min-height:110px;font:14px/1.4 ui-monospace,Menlo,monospace;
   <div class="card help" aria-labelledby="hHelp">
     <h2 id="hHelp" data-i="hHelp">How to use</h2>
     <ol><li data-ih="h1"></li><li data-ih="h2"></li><li data-ih="h3"></li><li data-ih="h4"></li><li data-ih="h5"></li><li data-ih="h6"></li></ol>
+    <p id="iosRec" class="small" data-ih="iosRec" hidden></p>
     <p class="small mut" data-i="helpNote"></p>
     <details id="gloss"><summary data-i="glossSum">What the numbers mean</summary><div id="glossBody"></div></details>
   </div>
@@ -343,6 +367,27 @@ const TG = (() => {
     const x = [0, 0, 0];
     for (let i = 2; i >= 0; i--) { let s = A[i][3]; for (let c = i + 1; c < 3; c++) s -= A[i][c] * x[c]; x[i] = s / A[i][i]; }
     return { a: x[0] + t0, P: x[1], c: x[2], n0, m };
+  }
+
+  // An audio dropout (Web Audio under load, typical on phones) shifts every later beat by the same amount and would
+  // bias the rate. It shows as two neighbouring beats moved equally against the beats two places earlier: take it out.
+  function unstep(ns, ts) {
+    const m = ts.length, med = a => a.sort((p, q) => p - q)[a.length >> 1];
+    if (m < 12) return 0;
+    const even = k => !((ns[k] - ns[k - 2]) & 1), per = [];
+    for (let k = 2; k < m; k++) if (even(k)) per.push((ts[k] - ts[k - 2]) / (ns[k] - ns[k - 2]));
+    if (per.length < 8) return 0;
+    const P = med(per), d = new Float64Array(m).fill(NaN), ad = [];
+    for (let k = 2; k < m; k++) if (even(k)) { d[k] = ts[k] - ts[k - 2] - (ns[k] - ns[k - 2]) * P; ad.push(Math.abs(d[k])); }
+    const lim = Math.max(0.003, 15 * med(ad));
+    let sh = 0, n = 0;
+    for (let k = 2; k < m; k++) {
+      if (k + 1 < m && Math.abs(d[k]) > lim && Math.abs(d[k + 1]) > lim && Math.abs(d[k] - d[k + 1]) < 0.3 * Math.abs(d[k])) {
+        sh += (d[k] + d[k + 1]) / 2; n++; ts[k] -= sh; k++;
+      }
+      ts[k] -= sh;
+    }
+    return n;
   }
 
   class Engine {
@@ -506,6 +551,7 @@ const TG = (() => {
         const d = Math.max(1, Math.round((tk[k].t - tk[k - 1].t) / Pref));
         ns.push(ns[k - 1] + d); ts.push(tk[k].t);
       }
+      unstep(ns, ts);
       let f = fit3(ns, ts);
       if (!f) return null;
       // robust refit
@@ -595,6 +641,17 @@ const D = {
   micDenied: [`The browser refused microphone access. Check the microphone permission for this site (lock icon left of the address) and for the browser itself in Android settings.`,
     `Браузер отказал в доступе к микрофону. Проверьте разрешение микрофона для этого сайта (значок замка слева от адреса) и для самого браузера в настройках Android.`,
     `Browserul a refuzat accesul la microfon. Verificați permisiunea microfonului pentru acest site (lacătul din stânga adresei) și pentru browser în setările Android.`],
+  micDeniedIos: [`Microphone access was refused. Reload the page, tap “Listen” again and choose Allow. If iPhone doesn't ask: open the page menu in Safari's address bar → Website Settings → Microphone → Allow. If you opened the link inside another app (such as Facebook), open it in Safari instead.`,
+    `Доступ к микрофону не разрешён. Обновите страницу, снова нажмите «Слушать» и выберите «Разрешить». Если iPhone не спрашивает: меню страницы в адресной строке Safari → настройки веб‑сайта → микрофон → разрешить. Если ссылка открыта внутри другого приложения (например, Facebook), откройте её в Safari.`,
+    `Accesul la microfon a fost refuzat. Reîncărcați pagina, apăsați din nou „Ascultă” și alegeți să permiteți accesul. Dacă iPhone‑ul nu întreabă: meniul paginii din bara de adrese Safari → configurările site‑ului → microfon → permiteți. Dacă linkul s-a deschis în altă aplicație (de exemplu Facebook), deschideți-l în Safari.`],
+  stInterrupted: [`Interrupted by the phone — the measurement starts over when the sound is back.`, `Прервано телефоном — замер начнётся заново, когда звук вернётся.`, `Întrerupt de telefon — măsurătoarea reîncepe când revine sunetul.`],
+  stMicEnded: [`The phone switched off the microphone. Tap “Listen” to start again.`, `Телефон отключил микрофон. Нажмите «Слушать», чтобы начать снова.`, `Telefonul a oprit microfonul. Apăsați „Ascultă” ca să reîncepeți.`],
+  iosHome: [`<b>On iPhone:</b> Safari can erase the log if you haven't opened the page for about a week. Tap Share → <b>Add to Home Screen</b> and use the page from there. Do it before you start saving: the home-screen app gets its own, empty log.`,
+    `<b>На iPhone:</b> Safari может стереть журнал, если не открывать страницу около недели. Нажмите «Поделиться» → <b>«На экран „Домой“»</b> и открывайте страницу оттуда. Сделайте это до первых записей: у приложения на экране свой, пустой журнал.`,
+    `<b>Pe iPhone:</b> Safari poate șterge jurnalul dacă nu deschideți pagina timp de circa o săptămână. Apăsați Partajare → <b>Adaugă la ecranul principal</b> și folosiți pagina de acolo. Faceți asta înainte de a salva: aplicația de pe ecran are un jurnal propriu, gol.`],
+  iosRec: [`<b>Recording on iPhone:</b> record in Voice Memos, open the share menu and choose <b>Save to Files</b>. Then tap “Open recording” here and pick the file.`,
+    `<b>Запись на iPhone:</b> запишите в «Диктофоне», откройте меню «Поделиться» и выберите <b>«Сохранить в Файлы»</b>. Затем нажмите здесь «Открыть запись» и выберите файл.`,
+    `<b>Înregistrare pe iPhone:</b> înregistrați în Reportofon, deschideți meniul de partajare și alegeți <b>salvarea în Fișiere</b>. Apoi apăsați aici „Deschide înregistrarea” și alegeți fișierul.`],
   micNoApi: [`The browser doesn't provide microphone access on this page.`, `Браузер не даёт доступ к микрофону на этой странице.`, `Browserul nu oferă acces la microfon pe această pagină.`],
   micErr: [`Couldn't start the microphone: {e}.`, `Не удалось включить микрофон: {e}.`, `Microfonul nu a putut fi pornit: {e}.`],
   micAudio: [`Couldn't start audio processing.`, `Не удалось запустить обработку звука.`, `Procesarea sunetului nu a putut fi pornită.`],
@@ -847,6 +904,11 @@ const SV = {
   micClaude: `Inuti Claude får sidor inte tillgång till mikrofonen.`,
   micLocal: `Sidan är öppnad som en fil (adressen börjar med content:// eller file://). Webbläsare ger inte filer tillgång till mikrofonen och frågar inte ens – det krävs en https://-länk.`,
   micDenied: `Webbläsaren nekade åtkomst till mikrofonen. Kontrollera mikrofonbehörigheten för den här webbplatsen (ikonen bredvid adressen) och för själva webbläsaren i telefonens inställningar.`,
+  micDeniedIos: `Mikrofonen är inte tillåten. Ladda om sidan, tryck på ”Lyssna” igen och välj Tillåt. Om iPhone inte frågar: öppna sidmenyn i Safaris adressfält → Webbplatsinställningar → Mikrofon → Tillåt. Öppnade du länken inne i en annan app (till exempel Facebook)? Öppna den i Safari i stället.`,
+  stInterrupted: `Avbrutet av telefonen – mätningen börjar om när ljudet är tillbaka.`,
+  stMicEnded: `Telefonen stängde av mikrofonen. Tryck på ”Lyssna” för att börja igen.`,
+  iosHome: `<b>På iPhone:</b> Safari kan radera journalen om du inte har öppnat sidan på ungefär en vecka. Tryck på Dela → <b>Lägg till på hemskärmen</b> och öppna sidan därifrån. Gör det innan du börjar spara: appen på hemskärmen får en egen, tom journal.`,
+  iosRec: `<b>Spela in på iPhone:</b> spela in i Röstmemon, öppna delningsmenyn och välj <b>Spara i Filer</b>. Tryck sedan på ”Öppna inspelning” här och välj filen.`,
   micNoApi: `Webbläsaren ger inte tillgång till mikrofonen på den här sidan.`,
   micErr: `Det gick inte att starta mikrofonen: {e}.`,
   micAudio: `Det gick inte att starta ljudbehandlingen.`,
@@ -1089,8 +1151,10 @@ const S = Object.assign({ lang: 'sv', type: 'balance', target: null, win: 30, se
 const TAPE_WINS = [60, 180, 300, 600, 900, 1800, 3600, 10800];
 if (!TAPE_WINS.includes(Number(S.tapeWin))) S.tapeWin = 60;
 if (!LANGS.includes(S.lang)) S.lang = 'sv';
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isApp = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 const saveS = () => store.set('settings', S);
-const t = (k, p) => { const e = D[k]; let s = e ? (e[LANGS.indexOf(S.lang)] ?? e[0]) : k; if (p) for (const q in p) s = s.split('{' + q + '}').join(p[q]); return s; };
+const t = (k, p) => { const e = D[k]; let s = e ? (e[LANGS.indexOf(S.lang)] ?? e[0]) : k; s = s.replace(/[⏸▶]/g, '$&\uFE0E'); /* text style, not emoji, on iOS */ if (p) for (const q in p) s = s.split('{' + q + '}').join(p[q]); return s; };
 const xHtml = k => { const x = X[k], L = LANGS.indexOf(S.lang); return `<b class="h">${x.t[L]}</b><p><i>${t('xWhat')}:</i> ${x.w[L]}</p><p><i>${t('xHow')}:</i> ${x.h[L]}</p><p><i>${t('xNorm')}:</i> ${x.n[L]}</p>`; };
 const nf = (v, d = 0) => Number(v).toLocaleString(LOC[S.lang], { minimumFractionDigits: d, maximumFractionDigits: d });
 let J = store.get('journal', { clocks: [] });
@@ -1101,7 +1165,7 @@ const PRE = {
   balance: [[14400, ''], [15000, ''], [16200, ''], [18000, ''], [19800, ''], [21600, '']],
   pendulum: [[3600, 'pre3600'], [4800, 559], [5400, 442], [7200, 248]],
 };
-const WSRC = "class Cap extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(2048);this.n=0}process(i){const c=i[0]&&i[0][0];if(c){for(let k=0;k<c.length;k++){this.b[this.n++]=c[k];if(this.n===2048){this.port.postMessage(this.b);this.b=new Float32Array(2048);this.n=0}}}return true}}registerProcessor('cap',Cap)";
+const WSRC = "class Cap extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(2048);this.n=0;this.z=null}process(i){const c=i[0]&&i[0][0]||this.z;if(c){this.z=this.z||new Float32Array(c.length);for(let k=0;k<c.length;k++){this.b[this.n++]=c[k];if(this.n===2048){this.port.postMessage(this.b);this.b=new Float32Array(2048);this.n=0}}}return true}}registerProcessor('cap',Cap)";
 
 let eng = null, mode = 'idle', ctx = null, stream = null, node = null, lock = null, timer = null, raf = 0, reader = null, pipe = '';
 let last = null, lastTape = null, lastSeg = [], par = 0, lastTickT = -1;
@@ -1484,8 +1548,9 @@ async function startLive() {
   if (window.MediaStreamTrackProcessor) { try { await startDirect(stream.getAudioTracks()[0]); pipe = 'pipeDirect'; } catch (e) { reader = null; eng = null; } }
   if (!pipe) try {
     ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
-    await ctx.resume();
-    eng = newEngine(ctx.sampleRate); pipe = 'pipeWA';
+    await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 2000))]); // iOS may never settle resume()
+    if (ctx.state !== 'running') throw new Error('audio ' + ctx.state);
+    eng = newEngine(ctx.sampleRate); pipe = 'pipeWA'; watchGaps(ctx, stream.getAudioTracks()[0]);
     const src = ctx.createMediaStreamSource(stream), sink = ctx.createGain(); sink.gain.value = 0; sink.connect(ctx.destination);
     try {
       const url = URL.createObjectURL(new Blob([WSRC], { type: 'application/javascript' }));
@@ -1498,13 +1563,25 @@ async function startLive() {
     }
     src.connect(node); node.connect(sink);
   } catch (e) { stopLive(); micFail('micAudio'); return; }
-  mode = 'live'; last = lastTape = null; lastSeg = [];
+  mode = 'live'; last = lastTape = null; lastSeg = []; document.body.classList.add('live');
   paused = false; before = null; lastTapeAt = 0;
   $('go').textContent = t('stop'); $('go').classList.add('on'); $('rst').hidden = false; $('pz').hidden = false; $('pz').textContent = t('pause'); $('pz').classList.remove('on');
   status('stListen', { sr: nf(eng.fs), pipe: t(pipe) });
   try { if (navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); } catch (e) {}
   clearInterval(timer); timer = setInterval(analyzeNow, 400);
   cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+}
+/* iOS suspends the audio on calls, Siri, screen lock and app switching. Time is counted in samples,
+   so a gap would silently ruin the measurement: start it over once the sound is back. */
+let gap = false, gapEnd = () => {};
+function watchGaps(c, track) {
+  gap = false;
+  const cur = () => mode === 'live' && ctx === c;
+  const lost = () => { if (cur() && !gap) { gap = true; status('stInterrupted'); } };
+  gapEnd = () => { if (!cur() || !gap || c.state !== 'running' || track.muted) return; gap = false; if (paused) status('stPaused'); else resetLive(); };
+  c.onstatechange = () => { if (c.state === 'running') gapEnd(); else if (c.state !== 'closed') lost(); };
+  track.onmute = lost; track.onunmute = () => gapEnd();
+  track.onended = () => { if (cur()) { stopLive(); status('stMicEnded'); } };
 }
 let lastTs = null, lastDur = 0;
 function feed(ad) {
@@ -1539,7 +1616,7 @@ function stopLive() {
   try { node && node.disconnect(); } catch (e) {}
   try { ctx && ctx.close(); } catch (e) {}
   try { lock && lock.release(); } catch (e) {}
-  stream = node = ctx = lock = null;
+  stream = node = ctx = lock = null; document.body.classList.remove('live');
   if (mode === 'live') { mode = 'idle'; status('stStopped'); }
   $('go').textContent = t('listen'); $('go').classList.remove('on'); $('rst').hidden = true; $('pz').hidden = true;
   paused = false; before = null; if (eng) eng.detect = true;
@@ -1568,6 +1645,7 @@ function resetLive() {
   status('stReset', { sr: nf(eng.fs), pipe: t(pipe) });
 }
 function micFail(key, p) {
+  if (key === 'micDenied' && isIOS) key = 'micDeniedIos';
   micKey = key; micPar = p;
   $('micwhy').textContent = t(key, p) + (key !== 'micClaude' && window.self !== window.top ? ' ' + t('micClaude') : '');
   $('mic').hidden = false; status(key === 'micLocal' ? 'stLocal' : 'stMicFail');
@@ -1730,7 +1808,7 @@ $('clkNew').onclick = () => { $('newRow').hidden = false; $('clkName').focus(); 
 $('clkSave').onclick = () => {
   const n = $('clkName').value.trim(); if (!n) { $('clkName').focus(); return; }
   const c = { id: 'c' + Date.now(), name: n, type: S.type, target: S.target, entries: [] };
-  J.clocks.push(c); S.clock = c.id; saveS(); saveJ(); $('clkName').value = ''; $('newRow').hidden = true; renderJ();
+  J.clocks.push(c); S.clock = c.id; saveS(); saveJ(); if (isIOS && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); $('clkName').value = ''; $('newRow').hidden = true; renderJ();
 };
 $('clkDel').onclick = () => {
   const c = curClock(), b = $('clkDel'); if (!c) return;
@@ -1748,10 +1826,12 @@ $('jLoad').onclick = () => {
   catch (e) { $('jMsg').textContent = t('loadBad'); }
 };
 const ro = new ResizeObserver(() => { drawScope(); drawTape(); }); ro.observe($('tape')); ro.observe($('scope'));
+document.addEventListener('visibilitychange', () => { if (document.hidden || mode !== 'live' || !ctx) return; if (ctx.state !== 'running') ctx.resume().catch(() => {}); gapEnd(); });
 document.addEventListener('visibilitychange', async () => { if (!document.hidden && mode === 'live' && navigator.wakeLock) { try { lock = await navigator.wakeLock.request('screen'); } catch (e) {} } });
 
 /* ---------- init ---------- */
 loadSettingsUI(); setType(S.type);
+$('iosHome').hidden = !isIOS || isApp; $('iosRec').hidden = !isIOS;
 if (isLocal()) { micKey = 'micLocal'; $('mic').hidden = false; stKey = ['stLocal']; }
 else if (window.self !== window.top) { micKey = 'micClaude'; $('mic').hidden = false; stKey = ['stClaude']; }
 applyLang(); setView(S.view === 'zoom' ? 'zoom' : 'roll'); setTapeView(S.tapeView); thrUI();

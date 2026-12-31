@@ -26,6 +26,13 @@ Språk: svenska (förvalt), English, Русский och Română. Byt längst up
 
 Tryck på ett värde (eller på ⓘ) för att se vad det betyder, hur det mäts och vad som är normalt.
 
+## På iPhone
+
+- Öppna länken i **Safari**. Länkar som öppnas inne i andra appar (till exempel Facebook) får ofta inte använda mikrofonen.
+- Tryck på **Dela → Lägg till på hemskärmen** så öppnas sidan som en app. Gör det innan du börjar spara mätningar: Safari kan radera sparad data för sidor du inte har öppnat på ungefär en vecka, och appen på hemskärmen får en egen, tom journal.
+- Ringer det, eller låses skärmen, börjar mätningen om av sig själv när ljudet är tillbaka.
+- Egen inspelning: spela in i **Röstmemon**, välj **Spara i Filer** i delningsmenyn och öppna sedan filen med **Öppna inspelning**.
+
 ## Bra att veta
 
 - Att lyssna direkt fungerar bara från en `https://`-adress. Öppnas sidan som en nedladdad fil blockerar webbläsaren mikrofonen.
