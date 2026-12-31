@@ -6,7 +6,7 @@ sekunder eller minuter per dygn klockan fortar eller saktar sig, kontrollerar hu
 och talar om åt vilket håll du ska justera.
 
 Det här är en svensk version av [AndriJU/timegrapher](https://github.com/AndriJU/timegrapher).
-Appen är gjord av AndriJU; det som är tillagt här är den svenska översättningen.
+Appen är gjord av AndriJU. Här är den översatt till svenska och anpassad för iPhone, se [skillnader mot originalet](#skillnader-mot-originalet).
 [English README](README.en.md)
 
 **Öppna den:** https://moontwister.github.io/timegrapher/
@@ -33,6 +33,43 @@ Tryck på ett värde (eller på ⓘ) för att se vad det betyder, hur det mäts 
 - Har du AirPods eller annat headset anslutet används ändå telefonens egen mikrofon, eftersom headset ger för dåligt ljud. Vill du använda en annan mikrofon, till exempel en kontaktmikrofon, väljer du den under **Inställningar → Mikrofon** medan du lyssnar.
 - Ringer det, eller låses skärmen, börjar mätningen om av sig själv när ljudet är tillbaka.
 - Egen inspelning: spela in i **Röstmemon**, välj **Spara i Filer** i delningsmenyn och öppna sedan filen med **Öppna inspelning**.
+
+## Skillnader mot originalet
+
+Alla funktioner från [AndriJU/timegrapher](https://github.com/AndriJU/timegrapher) finns kvar, och grunden för hur slagen hittas är densamma. Det här är tillagt eller ändrat:
+
+**Noggrannare mätning**
+
+- Glapp i ljudet från webbläsaren räknas bort. I simuleringar kunde ett enda glapp ge upp till cirka 250 s/dygn fel; nu blir felet oftast under 1 s/dygn.
+- Mätningen börjar om av sig själv efter avbrott, till exempel samtal, låst skärm eller appbyte.
+- På iPhone används telefonens egen mikrofon även när ett headset är anslutet.
+- Mikrofonen går att välja i inställningarna, och på iPhone visas vilken som används.
+- Appen varnar om mikrofonen har för dålig ljudkvalitet.
+
+**Lugnare och enklare på telefonen**
+
+- Sidan står still när tröskeln eller känsligheten justeras.
+- Mätvärden och råd fryser under justeringen, och rådet skrivs om högst var tredje sekund.
+- Stopp, Pausa och Nollställ ligger kvar längst ner på skärmen under mätningen.
+- Sidhuvudet är mindre under mätningen.
+- Oscilloskopet ritas bara när det syns, vilket sparar batteri.
+
+**Anpassat för iPhone**
+
+- Egen ikon, och sidan öppnas som en app från hemskärmen.
+- Färgerna fungerar även före iOS 17.5.
+- Minustecken går att skriva i korrigeringen av telefonens klocka.
+- Sidan zoomar inte in när rutan för säkerhetskopian används.
+- Innehållet är anpassat för skärmens kanter och kamerautskärning.
+- Hjälptexter om mikrofonen, Röstmemon och hur klockjournalen skyddas från att raderas.
+- Ett tydligt meddelande om telefonen stänger av mikrofonen.
+
+**Svenska**
+
+- Hela appen är översatt till svenska, som är förvalt språk.
+- De flesta klocktermerna är kontrollerade i Svenska Akademiens ordbok (SAOB).
+
+Ändringarna är testade i Chrome med iPhone-mått och simulerade ljudfel, men ännu inte på en riktig iPhone.
 
 ## Bra att veta
 
