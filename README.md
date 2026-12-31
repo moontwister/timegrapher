@@ -1,6 +1,6 @@
-# Timegrapher på svenska
+# Klocktestare
 
-En gratis timegrapher i webbläsaren för att justera mekaniska klockor, både med balanshjul och pendel.
+Ett gratis verktyg i webbläsaren för att kontrollera och justera mekaniska klockor, både med balanshjul och pendel (på engelska: *timegrapher*).
 Den lyssnar genom telefonens mikrofon (eller analyserar en inspelning), mäter slagtalet, visar hur många
 sekunder eller minuter per dygn klockan fortar eller saktar sig, kontrollerar hur jämnt den tickar (taktfel)
 och talar om åt vilket håll du ska justera.

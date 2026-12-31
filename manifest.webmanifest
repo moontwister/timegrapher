@@ -1,6 +1,6 @@
 {
-  "name": "Timegrapher",
-  "short_name": "Timegrapher",
+  "name": "Klocktestare",
+  "short_name": "Klocktestare",
   "description": "Kontrollera och justera gången på mekaniska klockor",
   "lang": "sv",
   "start_url": "./",
