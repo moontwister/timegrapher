@@ -1,37 +1,37 @@
-# Timegrapher
+# Timegrapher på svenska
 
-A free web timegrapher for adjusting mechanical clocks — balance-wheel and pendulum.
-It listens through the phone's microphone (or analyses a recording), measures the beat rate,
-shows how many seconds or minutes per day the clock gains or loses, checks tick‑tock evenness
-(beat error), and says which way to adjust.
+En gratis timegrapher i webbläsaren för att justera mekaniska klockor, både med balanshjul och pendel.
+Den lyssnar genom telefonens mikrofon (eller analyserar en inspelning), mäter slagtalet, visar hur många
+sekunder eller minuter per dygn klockan fortar eller saktar sig, kontrollerar hur jämnt den tickar (taktfel)
+och talar om åt vilket håll du ska justera.
 
-**Open it:** https://andriju.github.io/timegrapher/
+Det här är en svensk version av [AndriJU/timegrapher](https://github.com/AndriJU/timegrapher).
+Appen är gjord av AndriJU; det som är tillagt här är den svenska översättningen.
+[English README](README.en.md)
 
-Interface: English (default), Русский, Română, Svenska — switch in the top-right corner.
+**Öppna den:** https://moontwister.github.io/timegrapher/
 
-## How to use
+Språk: svenska (förvalt), English, Русский och Română. Byt längst upp på sidan.
 
-1. Open the link in Chrome or Opera on the phone and choose **Balance wheel** or **Pendulum**.
-2. Tap **Listen**, allow the microphone, and press the phone's microphone (usually at the bottom) against the clock case.
-   Use the oscilloscope to find the spot where each beat rises clearly above the red threshold.
-3. Set the **target rate** (beats per hour): pick a preset, calculate it from the gear teeth, or work it back from how much the clock drifted in a day.
-4. After 20–30 seconds the daily rate and adjustment advice appear.
-5. Before working on the clock tap **⏸ Pause** (screwdriver noise and breathing are ignored), then **▶ Resume**: a new measurement starts and the change against the reading before the pause is shown. Use **↺ Reset** after moving the phone or a loud noise.
-6. Save measurements to the clock log to see how much each adjustment changed the rate.
-7. For long-term behaviour set the beat tape window (60 s up to 3 h) and switch to **Rate over time**.
+## Så gör du
 
-8. The trigger threshold (red line on the oscilloscope) is **Auto** by default. Switch to **Manual** to fix it yourself — drag the line or use the slider — when a steady noise keeps crossing it. On a recording, changing it re-analyses the file.
+1. Öppna länken i telefonen och välj **Balanshjul** eller **Pendel**.
+2. Tryck på **Lyssna**, tillåt mikrofonen och tryck telefonens mikrofon (oftast i nederkanten) mot klockan.
+   Använd oscilloskopet för att hitta stället där varje slag sticker upp tydligt över den röda tröskeln.
+3. Ange **rätt slagtal** (slag per timme): välj ett färdigt värde, räkna ut det från antalet kuggar eller räkna baklänges från hur mycket klockan drog sig på ett dygn.
+4. Efter 20–30 sekunder visas avvikelsen per dygn och ett råd.
+5. Tryck på **⏸ Pausa** innan du justerar klockan, och sedan på **▶ Fortsätt**. Då startar en ny mätning som jämförs med värdet före pausen. Använd **↺ Nollställ** om du har flyttat telefonen eller om det kom ett högt ljud.
+6. Spara mätningarna i klockjournalen för att se vad varje justering gav.
+7. Vill du följa klockan längre: välj ett tidsfönster för slagremsan (60 s till 3 h) och byt till **Gång över tid**.
 
-Tap any reading (or the ⓘ buttons) for what it means, how it's measured and what's normal.
+Tryck på ett värde (eller på ⓘ) för att se vad det betyder, hur det mäts och vad som är normalt.
 
-Tip: in the browser menu choose **Add to Home screen** to open it like an app.
+## Bra att veta
 
-## Notes
+- Att lyssna direkt fungerar bara från en `https://`-adress. Öppnas sidan som en nedladdad fil blockerar webbläsaren mikrofonen.
+- Går det inte att lyssna direkt: spela in 1–2 minuters tickande med telefonens röstinspelare och välj **Öppna inspelning**.
+- Klockjournalen sparas bara i den egna webbläsaren. Använd **Säkerhetskopia av journalen** för att spara den på annat håll.
+- Telefonens egen klocka har oftast ett fel på 2–4 s/dygn. Kalibrera mot en kvartsklocka i Inställningar för bättre noggrannhet.
+- Balanshjulets amplitud mäts inte.
 
-- Live listening works only from an `https://` address (this page). Opened as a downloaded file, browsers block the microphone without asking.
-- Without live mode, record 1–2 minutes of ticking with the phone's voice recorder and use **Open recording**.
-- The clock log is stored only in that phone's browser; use **Log backup** to copy it somewhere safe.
-- The phone's own clock is usually accurate to 2–4 s/day; calibrate against a quartz clock in Settings for better accuracy.
-- Balance amplitude is not measured.
-
-Everything runs in the browser; no audio leaves the phone.
+Allt körs i webbläsaren; inget ljud lämnar telefonen.

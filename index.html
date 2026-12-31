@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="sv">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Clock Timegrapher</title>
+<title>Timegrapher för klockor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700&display=swap">
 <style>
@@ -54,7 +54,7 @@ input,select{min-height:44px;padding:6px 10px;border-radius:10px;border:1px soli
   <div class="thead">
     <h1 data-i="title">Timegrapher</h1>
     <div class="seg lang" role="group" aria-label="Language / Язык / Limba / Språk">
-      <button data-lang="en" aria-label="English" aria-pressed="true">EN</button><button data-lang="ru" aria-label="Русский" aria-pressed="false">RU</button><button data-lang="ro" aria-label="Română" aria-pressed="false">RO</button><button data-lang="sv" aria-label="Svenska" aria-pressed="false">SV</button>
+      <button data-lang="en" aria-label="English" aria-pressed="false">EN</button><button data-lang="ru" aria-label="Русский" aria-pressed="false">RU</button><button data-lang="ro" aria-label="Română" aria-pressed="false">RO</button><button data-lang="sv" aria-label="Svenska" aria-pressed="true">SV</button>
     </div>
   </div>
   <p data-i="sub">Check and adjust the rate of mechanical clocks — balance-wheel and pendulum</p>
@@ -1085,10 +1085,10 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('tg.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('tg.' + k, JSON.stringify(v)); } catch (e) {} },
 };
-const S = Object.assign({ lang: 'en', type: 'balance', target: null, win: 30, sens: 1, hp: 0, ppm: 0, tolB: 60, tolP: 20, pitch: null, clock: null, view: 'roll', tapeWin: 60, tapeView: 'beats', thrMode: 'auto', thrDb: -55 }, store.get('settings', {}));
+const S = Object.assign({ lang: 'sv', type: 'balance', target: null, win: 30, sens: 1, hp: 0, ppm: 0, tolB: 60, tolP: 20, pitch: null, clock: null, view: 'roll', tapeWin: 60, tapeView: 'beats', thrMode: 'auto', thrDb: -55 }, store.get('settings', {}));
 const TAPE_WINS = [60, 180, 300, 600, 900, 1800, 3600, 10800];
 if (!TAPE_WINS.includes(Number(S.tapeWin))) S.tapeWin = 60;
-if (!LANGS.includes(S.lang)) S.lang = 'en';
+if (!LANGS.includes(S.lang)) S.lang = 'sv';
 const saveS = () => store.set('settings', S);
 const t = (k, p) => { const e = D[k]; let s = e ? (e[LANGS.indexOf(S.lang)] ?? e[0]) : k; if (p) for (const q in p) s = s.split('{' + q + '}').join(p[q]); return s; };
 const xHtml = k => { const x = X[k], L = LANGS.indexOf(S.lang); return `<b class="h">${x.t[L]}</b><p><i>${t('xWhat')}:</i> ${x.w[L]}</p><p><i>${t('xHow')}:</i> ${x.h[L]}</p><p><i>${t('xNorm')}:</i> ${x.n[L]}</p>`; };
